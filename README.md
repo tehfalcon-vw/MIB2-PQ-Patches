@@ -1,6 +1,6 @@
 # PQ Patches
 
-**1.0.0-rc.3 · Personal use only · MST2_US_VW_PQ_P0478T NAV + experimental PLUS · H29.319.93 · skin1**
+**1.0.0-rc.3 · MST2_US_VW_PQ_P0478T NAV + experimental PLUS · H29.319.93 · skin1**
 
 **Toolbox prerequisite** — Install [MIB STD2 Toolbox](https://github.com/olli991/mib-std2-pq-zr-toolbox) on the radio first. Start with a FAT32 SD card already prepared with Toolbox, then add PQ Patches to that card. The installer card must have a `toolbox/` folder at its root. PQ Patches includes only a detection file in that folder.
 
