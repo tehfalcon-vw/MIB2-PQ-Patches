@@ -5,7 +5,7 @@
 **Toolbox prerequisite** — Install [MIB STD2 Toolbox](https://github.com/olli991/mib-std2-pq-zr-toolbox) on the radio first. Start with a FAT32 SD card already prepared with Toolbox, then add PQ Patches to that card. The installer card must have a `toolbox/` folder at its root. PQ Patches includes only a detection file in that folder.
 
 > [!WARNING]
-> **PQ Patches is incompatible with existing CarPlay or Android Auto patches**, including AAtoKombi (AAtoComi). Before copying the new menu or installing PQ Patches, use the previous patch’s own uninstall or restore procedure to return affected files to stock. Keep the original recovery card and backups. If you have R4, follow the [R4 instructions](#existing-r4-installations) below. If you cannot confirm a clean restore, stop before installing.
+> **PQ Patches is incompatible with existing CarPlay or Android Auto patches**, including AAtoKombi. Before copying the new menu or installing PQ Patches, use the previous patch’s own uninstall or restore procedure to return affected files to stock. Keep the original recovery card and backups. If you have R4, follow the [R4 instructions](#existing-r4-installations) below. If you cannot confirm a clean restore, stop before installing.
 
 One Toolbox action installs CarPlay and Android Auto cluster integration, the Android Auto receiver override, and CN dots. Navigation uses the arrows mode. The receiver override stays active across normal restarts and the factory receiver stays in place. No trial, separate enable step, or Bluetooth firmware operation is included.
 
