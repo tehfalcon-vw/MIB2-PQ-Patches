@@ -1,6 +1,6 @@
-# Validation for 1.0.0-rc.3
+# Validation for 1.0.0-rc.4
 
-The only hardware reference is one Volkswagen US PQ Technisat/Preh NAV unit running `MST2_US_VW_PQ_P0478T`, HMI `H29.319.93`, `skin1`. The earlier R4 boot and profile 2 dots installation were reported successful on that radio. Profile 1 has host coverage only. The complete 1.0.0-rc.3 workflow has no physical radio test result yet.
+The only hardware reference is one Volkswagen US PQ Technisat/Preh NAV unit running `MST2_US_VW_PQ_P0478T`, HMI `H29.319.93`, `skin1`. The earlier R4 boot and profile 2 dots installation were reported successful on that radio. Profile 1 has no physical test result. The complete 1.0.0-rc.4 workflow has no physical radio test result yet.
 
 | CN dots profile | Original configurationmanager.res | Installed | Simulated dots recovery |
 |---|---|---|---|
@@ -9,6 +9,12 @@ The only hardware reference is one Volkswagen US PQ Technisat/Preh NAV unit runn
 | PLUS 1 (experimental) | 66e94490ca020100 | 138e632a38030100 | POSIX cksum and gzip trailer |
 
 These are the unit's little-endian CRC32 and byte-length pairs. The package uses SHA-256 separately for offline integrity checks. No firmware version is selected by file size alone.
+
+## MIBLab PQ 1.3
+
+Toolbox copied the rc.4 scripts in three isolated QNX sessions using the combined release ZIP. They covered NAV profile 1, NAV with the alternate profile 2 configuration fixture, and PLUS profile 1. Each run compared the installer worker to the packaged script before Install. Each refused an occupied lock without deleting it or requesting a restart. After the test removed its lock, Diagnostics passed, installation released its own lock, the test helper recorded one restart request and post-install Diagnostics verified registration and installed files. Restore released its lock and returned three startup files and five resource files to their original bytes in all three sessions.
+
+MIBLab used a writable QNX4 test disk. The test simulated the QNX6 remount operations in the shared helper and recorded restart requests in place of physical resets. The tests invoked menu scripts through the guest shell. They did not exercise real phone links, animation playback, physical restarts or the emergency boot path.
 
 ## Passed on NAV and PLUS host fixtures
 
@@ -38,4 +44,5 @@ Run the host-only logging tests on macOS with the following command from the rep
 sandbox-exec -p '(version 1)(allow default)(deny network*)' python3 tests/diagnostics.py
 sandbox-exec -p '(version 1)(allow default)(deny network*)' python3 tests/selection.py
 sandbox-exec -p '(version 1)(allow default)(deny network*)' python3 tests/conflicts.py
+sandbox-exec -p '(version 1)(allow default)(deny network*)' python3 tests/locking.py
 ```

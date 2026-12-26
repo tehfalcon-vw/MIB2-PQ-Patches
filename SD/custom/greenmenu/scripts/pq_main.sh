@@ -54,8 +54,11 @@ stage() {
   echo "STEP $(/bin/date -t) $*"
   sync || pq_abort "Stage sync failed. Keep power on."
 }
-echo "PQ Patches 1.0.0-rc.3 | diagnostics v2"
+echo "PQ Patches 1.0.0-rc.4 | diagnostics v2"
 pq_history
+if [ "$action" = diagnose ] && [ -e /tsd/var/pq-patches.lock ]; then
+  echo "Install or Restore lock present in /tsd/var. Check for an interrupted run."
+fi
 pq_detect
 if ! pq_select "$CARD"; then
   if [ "$action" = diagnose ]; then
@@ -99,15 +102,24 @@ if [ "$action" = diagnose ]; then
   exit $?
 fi
 case "$action" in install|restore) ;; *) pq_abort "Unknown action";; esac
-lock=$MCN_TMP/pq-patches.lock
-mkdir "$lock" || pq_abort "Another operation may be active."
+# QNX /dev/shmem supports flat files only. Use the writable data partition
+# for atomic mkdir. Never remove a pre-existing lock, even after a restart.
+lock=/tsd/var/pq-patches.lock
+if ! mkdir "$lock"; then
+  if [ -d "$lock" ] && [ ! -L "$lock" ]; then
+    pq_abort "Install or Restore lock exists. Check Diagnostics before retrying."
+  fi
+  pq_abort "Cannot create $lock. Check /tsd/var storage."
+fi
 rw=no
 finish() {
-  [ "$rw" = no ] || mcn_mount_ro
-  rm -f "$lock/compare"
-  rmdir "$lock"
+  cleanup=0
+  [ "$rw" = no ] || mcn_mount_ro || cleanup=1
+  rm -f "$lock/compare" && rmdir "$lock" && sync || cleanup=1
+  return "$cleanup"
 }
 trap finish EXIT
+trap 'exit 1' HUP INT TERM
 [ "$variant" != PLUS ] || echo "Experimental PLUS - NavSD cluster required"
 stage "Verify SD and $variant firmware"
 check
@@ -143,7 +155,13 @@ undo() {
   rm -f "$MCN.removed.$$/enabled"
   echo "Startup and resources restored. Previous patch retained in $MCN.removed.$$"
 }
-if [ "$action" = restore ]; then undo; echo "Restore complete. Reboot."; exit 0; fi
+if [ "$action" = restore ]; then
+  undo
+  trap - EXIT
+  finish || pq_abort "Restore cleanup failed. Check storage before reboot."
+  echo "Restore complete. Reboot."
+  exit 0
+fi
 fresh
 stage "Check CN dots and save originals"
 echo "Checking CN dots and backing up originals. Keep power on."
@@ -190,5 +208,5 @@ if ! dots install || ! dots status || ! owned || ! registered || ! originals ||
 fi
 [ -f "$MCN/enabled" ] && [ ! -e "$MCN/installing" ] || pq_abort "Activation check failed."
 trap - EXIT
-rm -f "$lock/compare" && rmdir "$lock" && sync || pq_abort "Final cleanup or sync failed."
+finish || pq_abort "Final cleanup or sync failed."
 echo "PQ Patches installed permanently. Verified $variant"

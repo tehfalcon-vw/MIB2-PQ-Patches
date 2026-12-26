@@ -11,7 +11,7 @@ screen PQ_Patches Customization
 
 keyValue
     value   String sys 0x00000000 0
-    label   "PQ Patches 1.0.0-rc.3 | US 0478T NAV + experimental PLUS"
+    label   "PQ Patches 1.0.0-rc.4 | US 0478T NAV + experimental PLUS"
     poll    0
 
 keyValue

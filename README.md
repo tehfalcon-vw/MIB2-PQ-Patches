@@ -1,6 +1,6 @@
 # PQ Patches
 
-**1.0.0-rc.3 · MST2_US_VW_PQ_P0478T NAV + experimental PLUS · H29.319.93 · skin1**
+**1.0.0-rc.4 · MST2_US_VW_PQ_P0478T NAV + experimental PLUS · H29.319.93 · skin1**
 
 **Toolbox prerequisite** — Install [MIB STD2 Toolbox](https://github.com/olli991/mib-std2-pq-zr-toolbox) on the radio first. Start with a FAT32 SD card already prepared with Toolbox, then add PQ Patches to that card. The installer card must have a `toolbox/` folder at its root. PQ Patches includes only a detection file in that folder.
 
@@ -20,9 +20,13 @@ The combined installer automatically selects **NAV** or **experimental PLUS**. A
 | NAV (`cpu`) | One owner reported a successful R4 trial, permanent enablement and profile 2 dots on this train. | Both stock configuration profiles passed simulated install, rollback and restore. |
 | PLUS (`cpuplus`) | **Experimental. No physical PLUS test yet.** | The stock PLUS configuration passed simulated install, rollback and restore. |
 
-The complete rc.3 workflow, phone guidance and emergency recovery still need hardware verification. See [validation and fingerprints](VALIDATION.md), [NAV requirements](SD/custom/mst2-cluster-nav/firmware.list) and [PLUS requirements](PLUS/overlay/custom/mst2-cluster-nav/firmware.list).
+The complete rc.4 workflow, phone guidance and emergency recovery still need hardware verification. See [validation and fingerprints](VALIDATION.md), [NAV requirements](SD/custom/mst2-cluster-nav/firmware.list) and [PLUS requirements](PLUS/overlay/custom/mst2-cluster-nav/firmware.list).
 
 Diagnostics and Install check the receiver, CarPlay libraries, startup configuration and known patch entries. If you see **Restore to stock first**, use the previous patch’s own recovery procedure, reboot and run Diagnostics again. The check cannot identify every third-party modification. Missing files and different firmware can also trigger a mismatch. Never bypass a failed check.
+
+## Updating from rc.3
+
+If rc.3 stopped with `mkdir: /dev/shmem/pq-patches.lock: Function not implemented` before installing, keep your existing logs and backups. Prepare the rc.4 card and **copy the updated Green Menu screens and scripts to the unit**. Confirm that the menu shows rc.4 and run Diagnostics before installing. If PQ Patches is already installed, keep your matching recovery card and avoid installing over it.
 
 ## Existing R4 installations
 
@@ -38,16 +42,16 @@ Keep a working R4 setup in place. **Do not copy this menu over an existing R4 in
 Use one installer card per radio. Keep each card with its own backups.
 
 1. **Installer card** — Back up your working Toolbox SD card. Use a clean copy with the Toolbox files already at the root and no previous patch files. If starting from a blank FAT32 card, extract MIB STD2 Toolbox to the root first.
-2. **Add PQ Patches** — Use the rc.3 combined ZIP or [build it locally](PLUS/README.md). Extract the combined ZIP to the Toolbox card’s root. The repo’s `SD/` directory alone contains only the NAV payload and shared scripts. Merge matching folders. On macOS, choose **Merge** and avoid **Replace**, which can delete existing Toolbox files. If Merge is unavailable, copy the contents of each matching folder individually.
+2. **Add PQ Patches** — Use the [rc.4 combined ZIP](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.4/PQ-Patches-1.0.0-rc.4-Combined.zip) or [build it locally](PLUS/README.md). Extract the combined ZIP to the Toolbox card’s root. The repo’s `SD/` directory alone contains only the NAV payload and shared scripts. Merge matching folders. On macOS, choose **Merge** and avoid **Replace**, which can delete existing Toolbox files. If Merge is unavailable, copy the contents of each matching folder individually.
 3. **Check the layout** — Open the card and confirm that `toolbox/`, `custom/` `PQDots/` and `PQPlus/` sit side by side. Confirm `PQPlus/PLUS-EXPERIMENTAL` exists. The menu file should be at `custom/greenmenu/mst2-cluster-nav.esd`. If you see an enclosing `SD/` folder, move its contents up one level. Disconnect other Toolbox media before installation.
-4. **Emergency card** — Extract only the **PQ-Patches-1.0.0-rc.3-Emergency.zip** file (or copy the contents of `Emergency/`) to a separate blank FAT32 card. Keep it out of the radio during installation and normal use.
+4. **Emergency card** — Extract only the [PQ-Patches-1.0.0-rc.4-Emergency.zip](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.4/PQ-Patches-1.0.0-rc.4-Emergency.zip) file (or copy the contents of `Emergency/`) to a separate blank FAT32 card. Keep it out of the radio during installation and normal use.
 
 The Toolbox version used for this project detects the card by looking for the root `toolbox/` directory. That check alone cannot confirm that the card contains the full Toolbox package or that Toolbox is installed on the radio.
 
 ## Install
 
 1. Insert the installer into SD1. Open Green Engineering Menu → MIB STD2 Toolbox → Customization → GreenMenu → **Copy custom Green Engineering Menu screens and scripts to unit**. Wait for completion, then reopen the menu.
-2. Open **Customization → PQ_Patches** and check the heading **PQ Patches 1.0.0-rc.3**. Run **Diagnostics v2** and wait for the saved report path. Check the report for `NAV=6/6` or `PLUS=6/6` and the matching selected variant. Stop on any failed check, unexpected selection or unknown profile.
+2. Open **Customization → PQ_Patches** and check the heading **PQ Patches 1.0.0-rc.4**. Run **Diagnostics v2** and wait for the saved report path. Check the report for `NAV=6/6` or `PLUS=6/6` and the matching selected variant. Stop on any failed check, unexpected selection or unknown profile.
 3. Select **Install PQ Patches permanently (reboots on success)** once. Keep power and the card connected. A clean install automatically requests a restart through Toolbox after verifying the installed files, backups, activation and saved log.
 4. If the unit stays on, read the final message and inspect `install.txt`. Keep the card and power connected if recovery is incomplete. Do not rerun Install or force a restart to clear a warning. Diagnostics and Restore never request an automatic restart.
 5. After the radio restarts, check CN dots transitions, radio audio, factory navigation where fitted, wired CarPlay and Android Auto. Try route start, cancel, track changes and reconnect while parked. Verify another startup without the installer card. Keep the card and backups.
@@ -75,6 +79,8 @@ The final `END` line gives the action and exit status. Zero means the worker com
 
 | Result | Next step |
 |---|---|
+| Install or Restore lock exists | Wait for any active operation to finish. A power loss can leave a lock in `/tsd/var`. If the lock persists, keep the card and run Diagnostics. Avoid deleting a lock while a write may be active. |
+| Cannot create lock | Check the diagnostic log for a storage or permissions error on `/tsd/var`. Stop before retrying. |
 | PLUS files missing | Build the combined ZIP and merge its full contents onto the Toolbox card. |
 | Damaged SD file | Verify the download and repeat the installer card preparation above. Preserve previous backups. |
 | Unknown configuration or firmware | Stop and keep the report. Never substitute another radio's files or relax the checks. |
@@ -90,4 +96,4 @@ If normal startup fails and no write is in progress, insert the emergency card b
 
 ## Maintainers
 
-Run `python3 verify.py` from the repo to check the packaged files without executing any radio binary. See [validation](VALIDATION.md) for the test boundary. The SD payload contains firmware-derived files. Keep this repo private and preserve the [notices](SD/custom/mst2-cluster-nav/NOTICE), accompanying licenses and [Mw1Mx CN dots credits](https://github.com/Mw1Mx/mib2std-cn-dots). No upstream endorsement.
+Run `python3 verify.py` from the repo to check the packaged files without executing any radio binary. See [validation](VALIDATION.md) for the test boundary. The SD payload contains firmware-derived files. Preserve the [notices](SD/custom/mst2-cluster-nav/NOTICE), accompanying licenses and [Mw1Mx CN dots credits](https://github.com/Mw1Mx/mib2std-cn-dots). No upstream endorsement.
