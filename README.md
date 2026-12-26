@@ -24,10 +24,6 @@ The complete rc.4 workflow, phone guidance and emergency recovery still need har
 
 Diagnostics and Install check the receiver, CarPlay libraries, startup configuration and known patch entries. If you see **Restore to stock first**, use the previous patch’s own recovery procedure, reboot and run Diagnostics again. The check cannot identify every third-party modification. Missing files and different firmware can also trigger a mismatch. Never bypass a failed check.
 
-## Updating from rc.3
-
-If rc.3 stopped with `mkdir: /dev/shmem/pq-patches.lock: Function not implemented` before installing, keep your existing logs and backups. Prepare the rc.4 card and **copy the updated Green Menu screens and scripts to the unit**. Confirm that the menu shows rc.4 and run Diagnostics before installing. If PQ Patches is already installed, keep your matching recovery card and avoid installing over it.
-
 ## Existing R4 installations
 
 Keep a working R4 setup in place. **Do not copy this menu over an existing R4 installation.** It would replace scripts needed for R4 recovery. If moving from R4, use the original matching card to restore dots first, remove the earlier cluster package and reboot before copying this menu. Resolve any other modifications separately. Keep the original recovery media.
