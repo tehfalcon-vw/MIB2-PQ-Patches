@@ -48,15 +48,23 @@ fresh() {
      ! grep -q '^Bundle\.Startup\.Lateload = ' "$BUNDLES" ||
      grep '^Bundle\.Startup\.Lateload = ' "$BUNDLES" | grep -Eq '([, ]58)(,|$)' ; then pq_abort "Bundle 58 conflict or unexpected bundle list."; fi
 }
+. "$scripts/pq_report.sh" || exit 1
+stage() {
+  echo "STEP $(/bin/date -t) $*"
+  sync
+}
+echo "PQ Patches 1.0.0-rc.1 | diagnostics v2"
+pq_history
 report() {
-  echo "PQ Patches 1.0.0-rc.1"
-  echo "HMI $(mcn_hmi_version)"
+  pq_inventory
   echo "Manifest $(mcn_sum "$SRC/MANIFEST") expected $PQ_MANIFEST"
-  for flag in enabled off-reason off-sal off-ipod hmi-busy boot-loops pq-owner; do
-    [ ! -e "$MCN/$flag" ] || echo "Present $flag"
-  done
-  [ ! -s "$MCN/off-reason" ] || head -1 "$MCN/off-reason"
-  for path in "$HMI_SH" "$CPU_CONF" "$BUNDLES"; do echo "$path $(mcn_sum "$path")"; done
+  if [ "$variant" = PLUS ]; then
+    echo "PLUS identified. Diagnostics only. NAV installation blocked."
+    return 2
+  fi
+  if [ "$train" != unknown ] && [ "$train" != MST2_US_VW_PQ_P0478T ]; then
+    pq_abort "Different firmware train."
+  fi
   check
   for entry in profile1 profile2; do
     if [ "$entry" = profile1 ]; then expected=$PQ1; else expected=$PQ2; fi
@@ -79,15 +87,8 @@ report() {
   else fresh; echo "Base installation checks passed"; fi
 }
 if [ "$action" = diagnose ]; then
-  log=$CARD/PQ-Patches-report.txt
-  [ ! -L "$log" ] || pq_abort "Invalid report path"
-  ( report ) > "$log" 2>&1
-  result=$?
-  sync
-  [ -s "$log" ] || pq_abort "Cannot save report. Check SD."
-  tail -n 6 "$log"
-  echo "See PQ-Patches-report.txt on SD"
-  exit "$result"
+  report
+  exit $?
 fi
 case "$action" in install|restore) ;; *) pq_abort "Unknown action";; esac
 lock=$MCN_TMP/pq-patches.lock
@@ -99,6 +100,7 @@ finish() {
   rmdir "$lock"
 }
 trap finish EXIT
+stage "Verify SD and NAV firmware"
 check
 # Never overwrite later edits. Require an exact original after removing our additions.
 original() {
@@ -116,11 +118,13 @@ originals() {
 }
 undo() {
   owned || pq_abort "No matching PQ Patches install."
+  stage "Restore preflight and backup comparison"
   phase=inspect
   originals || pq_abort "Base files changed or backup missing. Preserve backups."
   if [ -e "$STATE" ]; then dots restore || pq_abort "Keep SD and guard. Dots recovery incomplete."; fi
   rw=yes
   mcn_mount_rw || pq_abort "Cannot mount system"
+  stage "Restore startup files"
   phase=restore
   originals && ! mcn_traces && sync || pq_abort "Incomplete restore. Keep backups and do not reboot."
   for lib in $LIBS; do rm -f "$LIBDIR/$lib" "$LIBDIR/$lib.new"; done
@@ -132,6 +136,7 @@ undo() {
 }
 if [ "$action" = restore ]; then undo; echo "Restore complete. Reboot."; exit 0; fi
 fresh
+stage "Check CN dots and save originals"
 echo "Checking CN dots and backing up originals. Keep power on."
 dots check || pq_abort "Dots preflight failed. No installation."
 mkdir -p "$SDCOPY" || pq_abort "SD backup unavailable"
@@ -142,6 +147,7 @@ backup() {
 }
 backup "$CPU_CONF" cpu.conf && backup "$HMI_SH" runHMI.sh && backup "$BUNDLES" bundles.properties &&
   { [ ! -e "$HMI_BAK" ] || backup "$HMI_BAK" runHMI.sh.bak; } && sync || pq_abort "Use a fresh card or check backups."
+stage "Create local recovery copies"
 mkdir "$MCN" && mkdir "$BACK" || pq_abort "Cannot create backup area."
 for file in "$CPU_CONF" "$HMI_SH" "$BUNDLES" "$HMI_BAK"; do
   [ -e "$file" ] || continue
@@ -149,10 +155,12 @@ for file in "$CPU_CONF" "$HMI_SH" "$BUNDLES" "$HMI_BAK"; do
 done
 touch "$MCN/installing" && echo "$PQ_MANIFEST" > "$MCN/pq-owner" && owned && sync || pq_abort "Backup storage failed."
 install_cluster() {
+  stage "Stage cluster JAR and native libraries"
   mkdir "$LIBDIR" && mcn_put "$SRC/$JAR" "$MCN/$JAR" 644 && mcn_put_commit "$MCN/$JAR" || return 1
   for lib in $LIBS; do
     mcn_put "$SRC/$lib" "$LIBDIR/$lib" 755 && mcn_put_commit "$LIBDIR/$lib" || return 1
   done
+  stage "Register guard, bundle, SAL and AA override"
   echo arrows > "$MCN/mode" && sync &&
     mcn_rewrite "$HMI_SH" mcn_strip_block mcn_hmi_with_block "$SRC/runHMI.block" &&
     mcn_bak_with_block "$SRC/runHMI.block" && mcn_dots_ready &&
@@ -164,6 +172,7 @@ rw=yes
 mcn_mount_rw && install_cluster || { undo; pq_abort "Registration failed and was rolled back."; }
 mcn_mount_ro
 rw=no
+stage "Install CN dots and enable permanent startup"
 if ! dots install || ! touch "$MCN/enabled" || ! sync || ! rm "$MCN/installing" || ! sync; then
   undo
   pq_abort "Install failed and was rolled back."

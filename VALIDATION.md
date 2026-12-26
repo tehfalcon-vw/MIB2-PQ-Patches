@@ -20,3 +20,15 @@ These are the unit's little-endian CRC32 and byte-length pairs. The package uses
 Tests used host ksh with redirected paths, simulated remounts and sync, and local firmware fixtures in a network-denied sandbox. Neither target libraries nor the HMI were launched. The complete radio boot sequence, QNX timing and storage behavior, power interruption, USB phone behavior and in-car emergency recovery remain unverified.
 
 Before tagging a stable version, test both profiles on compatible hardware. Record the diagnostic result before install, after two cold boots without the SD, and after restore. Check phone handoff, route cancellation, media metadata, factory navigation, radio fallback and dots transitions. Validate emergency recovery on a recoverable bench unit. Keep device-specific data out of the repo.
+
+## Diagnostics v2
+
+The 0478T package contains separate NAV and PLUS trees. The PLUS host fixture uses the six distinguishing native files from cpuplus, its startup configuration and its skin1 resources. The test uses a placeholder for the PLUS Java image. Detection relies on all six native fingerprints. The image value is reported separately and never authorizes PLUS installation. No PLUS phone integration or skin patch has been verified.
+
+The test exercises repeated timestamps, partial compatibility, read-only collection, startup history, failed installation, rollback, restore and rejection of the PLUS runtime. The SD logs use only the radio clock and a collision counter. Simulated host tests do not establish how quickly a physical SD card flushes data during a power interruption.
+
+Run the host-only logging tests on macOS with the following command from the repo root. They stub the worker, card and clock, and do not load radio binaries.
+
+```sh
+sandbox-exec -p '(version 1)(allow default)(deny network*)' python3 tests/diagnostics.py
+```

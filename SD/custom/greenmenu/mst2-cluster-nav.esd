@@ -11,7 +11,7 @@ screen Cluster_Navigation Customization
 
 keyValue
     value   String sys 0x00000000 0
-    label   "PQ Patches 1.0.0-rc.1  |  US 0478T NAV only"
+    label   "PQ Patches 1.0.0-rc.1  |  US 0478T NAV install, PLUS diagnostics"
     poll    0
 
 keyValue
@@ -21,7 +21,7 @@ keyValue
 
 script
     value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/pq_diagnose.sh"
-    label   "Diagnostics - save report to SD"
+    label   "Diagnostics v2 - NAV and PLUS report to SD"
 
 script
     value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/pq_install.sh"

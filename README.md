@@ -8,12 +8,15 @@ One Toolbox action installs CarPlay and Android Auto cluster integration, the An
 
 ## Firmware support and test status
 
-**Only supported firmware train** — `MST2_US_VW_PQ_P0478T` (Volkswagen US PQ, Technisat/Preh MIB2 Standard **NAV**, HMI `H29.319.93`, `skin1`). Check the entire train in Service Mode. The number 0478 alone is insufficient. Other regions, software trains, non-navigation variants and skins are unsupported.
+**Installation support** — `MST2_US_VW_PQ_P0478T` (Volkswagen US PQ, Technisat/Preh MIB2 Standard **NAV**, HMI `H29.319.93`, `skin1`). Check the entire train in Service Mode. The number 0478 alone is insufficient. Other regions, software trains, non-navigation variants and skins are unsupported for installation.
+
+**PLUS owners** — Use **Diagnostics v2** only. The same 0478T firmware archive contains both `cpu` (NAV) and `cpuplus` (PLUS). Both report HMI `H29.319.93`. Six native files, including the Android Auto receiver, differ. The skin and configuration also differ. The cluster code depends on factory navigation readiness. The NAV payload is blocked on PLUS. Follow steps 1 and 2 below, then [send the diagnostic report](#what-to-send-us). Skip Install and Restore.
 
 | What was tested | Result |
 |---|---|
 | Earlier R4 setup on one physical radio running `MST2_US_VW_PQ_P0478T` | The owner reported a successful trial boot, permanent enablement and a successful CN dots install with profile 2. |
 | PQ Patches 1.0.0-rc.1 on local fixtures for this train | Both configuration profiles passed simulated installation, rollback and restore. |
+| PLUS firmware fixture | Diagnostics v2 identified all six PLUS runtime files and blocked NAV installation. No physical PLUS test. |
 | PQ Patches 1.0.0-rc.1 on a physical radio | Pending. The new one-step installation and emergency recovery still need hardware verification. |
 
 See [validation and both configuration fingerprints](VALIDATION.md) and the [required stock firmware files](SD/custom/mst2-cluster-nav/firmware.list).
@@ -38,13 +41,30 @@ The Toolbox version used for this project detects the card by looking for the ro
 ## Install
 
 1. Insert the installer into SD1. Open Green Engineering Menu → MIB STD2 Toolbox → Customization → GreenMenu → **Copy custom Green Engineering Menu screens and scripts to unit**. Wait for completion, then reopen the menu.
-2. Open **Customization → Cluster_Navigation** and check the heading **PQ Patches 1.0.0-rc.1**. Run **Diagnostics** for a compatibility report if desired. Stop on a failed check.
-3. Select **Install PQ Patches permanently** once. Leave the card and power alone through checks, backups and installation. Wait for **PQ Patches installed permanently. Reboot now.** A generic Toolbox completion line alone does not confirm installation.
+2. Open **Customization → Cluster_Navigation** and check the heading **PQ Patches 1.0.0-rc.1**. Run **Diagnostics v2** and wait for the saved report path. Stop on PLUS, an unknown profile or any failed check.
+3. **NAV only** — Select **Install PQ Patches permanently** once. Leave the card and power alone through checks, backups and installation. Wait for **PQ Patches installed permanently. Reboot now.** A generic Toolbox completion line alone does not confirm installation.
 4. After success, hold the radio power knob for about 10 seconds to restart. Check CN dots transitions, radio audio, factory navigation, wired CarPlay and Android Auto. Try route start, cancel, track changes and reconnect while parked. Verify another startup without the installer card. Keep the card and backups.
+
+## What to send us
+
+1. If the radio is stable and no write is in progress, insert the same installer card and open **Customization → Cluster_Navigation → Diagnostics v2**. Run it after the problem and before restoring if possible. Wait for the saved path. If your menu still shows the older Diagnostics entry, copy the updated menu and scripts using step 1 above. Follow the R4 warning before replacing any menu.
+2. Open `PQ-Patches-Logs/` on the SD card. Each action gets its own folder named `<radio-epoch>-<action>-<sequence>`. The number is the radio clock in seconds, which can be wrong. A missing clock produces `undated`. The sequence prevents overwriting earlier runs. Match the path shown on screen.
+3. Review the text files, zip only the relevant run folders and send them privately to the maintainer. Include the full software train, NAV or PLUS, what you selected, what happened and whether a reboot was involved. For projection problems add the phone model, OS version and whether CarPlay or Android Auto was connected.
+
+| Problem | Files to include |
+|---|---|
+| Compatibility question or PLUS identification | Latest `diagnose.txt` |
+| Failed install, missing arrows, unexpected reboot or missing dots | Matching `install.txt` and a fresh `diagnose.txt` after the issue. Include the pre-install report if available. |
+| Restore or rollback trouble | Relevant `restore.txt`, original `install.txt` and the latest available `diagnose.txt`. Automatic rollback appears in the install log. |
+| No log or incomplete run | Send any partial file and a photo of the final screen with personal information cropped out. Avoid repeating a failed write to generate logs. |
+
+Diagnostics reads the unit and writes only to the SD card. Reports include train when available, firmware and skin fingerprints, component status, startup counters, disable reason and recent patch guard history. Install and Restore record their steps, output, previous guard history and exit status. Only previously recorded events are available. A reset can interrupt logging. Reports cannot prove live phone behavior.
+
+**Privacy** — No automatic uploads. Review logs for identifying information. Never send your entire card, radio dumps, serial numbers, VIN, phone data, firmware, or recovery backups. Archive needed logs locally and delete older run folders when space runs low.
 
 ## Troubleshooting
 
-Use **Diagnostics** with the installer inserted. It reads the unit and writes `PQ-Patches-report.txt` at the card root. It overwrites the previous report. Save it first if needed. The report includes HMI version, resource fingerprints, guard flags and registration checks. It does not collect phone contacts, routes or full logs. Keep reports private. A successful file check cannot confirm phone behavior.
+The final `END` line gives the action and exit status. Zero means the action completed, 2 on Diagnostics identifies PLUS, and other nonzero values indicate an error. A missing end line means completion is unconfirmed. Install stops if a new log cannot be created. Restore can continue without logging when the card cannot be written.
 
 | Result | Next step |
 |---|---|

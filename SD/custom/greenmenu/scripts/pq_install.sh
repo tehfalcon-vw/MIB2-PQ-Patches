@@ -1,2 +1,2 @@
 #!/bin/ksh
-ksh /tsd/etc/persistence/esd/scripts/pq_main.sh install
+ksh /tsd/etc/persistence/esd/scripts/pq_record.sh install

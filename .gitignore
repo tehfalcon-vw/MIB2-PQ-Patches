@@ -12,3 +12,4 @@ __pycache__/
 **/*-backup/
 **/PQDots-check/
 **/PQ-Patches-report.txt
+**/PQ-Patches-Logs/
