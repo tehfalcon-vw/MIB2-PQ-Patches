@@ -1,0 +1,14 @@
+.DS_Store
+._*
+__pycache__/
+*.log
+*.dmp
+*.bin
+*.jxe
+*.zip
+!SD/PQDots/stock.zip
+**/backup/
+**/dump/
+**/*-backup/
+**/PQDots-check/
+**/PQ-Patches-report.txt

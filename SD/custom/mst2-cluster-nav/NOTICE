@@ -1,0 +1,43 @@
+mst2-cluster-nav
+Copyright (c) 2026 Anton Perk
+
+Licensed under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+International License (CC BY-NC-SA 4.0); see LICENSE.
+
+Attribution required by this licence: any copy, adaptation or derived work must
+credit "Anton Perk", link to the original repository, state the licence and say
+whether changes were made. Adaptations must be released under CC BY-NC-SA 4.0.
+Commercial use, including selling builds, activations or "paid versions", is not
+permitted without the author's written permission.
+
+----------------------------------------------------------------------
+
+This is a modified version: the PQ port, https://github.com/TsvetomirGT/mst2-carplay-navigation-mfd
+Changes copyright (c) 2026 TsvetomirGT, under the same licence (CC BY-NC-SA 4.0).
+Original: https://github.com/perkthefox/mst2-cluster-nav, version 1.1.1, by Anton Perk.
+Changed: adapted to PQ units with the monochrome MFA (HMI H29.319.93), arrows only, approach bar
+fallback, stricter guards, build with a current JDK. See docs/PQ.md. The original author does not
+endorse this version and is not responsible for it.
+
+US PQ 0478 NAV trial adaptation, CC BY-NC-SA 4.0. Based on TsvetomirGT
+0465f8b3ea9a9c19b2c9ef0407cd78191f3eeeed. Changes include a CarPlay-only
+SAL library, 0478 NAV file checks, a Java image check and host test fixtures.
+No vehicle validation or endorsement by upstream authors.
+
+Combined trial. Adds one shared boot classpath override and conflict checks.
+Music integration based on TsvetomirGT (MIT, see MUSIC-LICENSE)
+https://github.com/TsvetomirGT/mst2-carplay-music-mfd/tree/42ea93fc63083d9f5c6c84f23f1fa7ef23b9d4d8
+The firmware-derived CurrentStationInfo class remains subject to its owner's
+rights. Personal local use only. No authorization to redistribute VW code.
+
+Extended local build for US 0478 NAV. Android Auto changes derived from
+MrGame11 AAtoKombi and kkrvch, https://github.com/MrGame11/mib-std2-AAtoKombi
+commit 1d36ae3171f11e0e8ad2f6572cbec94c212197c4, CC BY-NC 4.0 (AA-LICENSE.md).
+Merged PQ music handling and adjusted Java signatures for the US firmware.
+
+PQ Patches 1.0.0-rc.1 modifies installation, AA activation, diagnostics, dual configuration
+support, rollback and recovery. No Bluetooth cover firmware is included.
+CN dots port uses local inputs from Mw1Mx/mib2std-cn-dots. AA changes
+remain separately attributed under AA-LICENSE.md. Package scripts adapt
+the cluster project under CC BY-NC-SA 4.0. No upstream endorsement.
+Keep generated firmware-derived outputs private.

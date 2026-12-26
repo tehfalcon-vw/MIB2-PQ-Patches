@@ -1,0 +1,102 @@
+#!/bin/ksh
+. /tsd/etc/persistence/esd/scripts/mcn_common.sh || exit 1
+fail() { echo "Dots stopped. $*"; exit 1; }
+mode=$1
+case "$mode" in install|restore|check|status|probe) ;; *) exit 1;; esac
+card=$(mcn_card) || fail "Insert PQ Patches SD"
+pack=$card/PQDots
+prof=$pack/profile
+fw=$card/custom/mst2-cluster-nav/firmware.list
+res=/tsd/hmi/Resources
+state=$res/.pq0478dots
+skin=$res/skin1
+cfg=/tsd/hmi/HMI/res/configurationmanager.res
+good() { [ -f "$1" ] && [ ! -L "$1" ] && [ "$(mcn_sum "$1")" = "$2" ]; }
+
+target=$cfg
+[ -e "$target" ] || target=$cfg.pq0478before
+id=$(mcn_sum "$target")
+case "$id" in
+ 5aa97b9ec8250100|3be02ff736260100) variant=profile1; expected=$PQ1 ;;
+ 0640658fc8250100|670931e636260100) variant=profile2; expected=$PQ2 ;;
+ *) fail "Unknown configurationmanager.res $id" ;;
+esac
+echo "CN dots $variant configuration $id"
+prof=$pack/$variant
+good "$prof" "$expected" && good "$fw" 14d054cf61020000 || fail "Check SD profile"
+read mapid < "$prof"
+good "$res/skin0/imageidmap.res" "$mapid" || fail "Unexpected image map"
+[ ! -L "$skin" ] && [ ! -L "$skin/view" ] && [ ! -L "$state" ] || fail "Unexpected link"
+# Each file has a verified sibling backup until all originals have been restored.
+walk() {
+ read header || return 1
+ count=0
+ while read rel orig asset changed; do
+   count=$((count+1))
+   live=$skin/$rel
+   [ "$rel" != configurationmanager.res ] || live=$cfg
+   before=$live.pq0478before
+   stage=$live.pq0478new
+   copy=$card/PQDots-backup/$variant/$asset
+   [ ! -L "$live" ] && [ ! -L "$before" ] && [ ! -L "$stage" ] || return 1
+   case "$1" in
+    status)
+      echo "$rel live $(mcn_sum "$live") expected $changed"
+      good "$live" "$changed" && good "$before" "$orig" || return 1 ;;
+    pre)
+      echo "Checking $rel"
+      good "$live" "$orig" || { echo "$rel actual $(mcn_sum "$live") expected $orig"; return 1; }
+      good "$pack/$asset" "$changed" &&
+        [ ! -e "$before" ] && [ ! -e "$stage" ] || return 1 ;;
+    save)
+      if [ -e "$copy" ]; then good "$copy" "$orig" || return 1
+      else cp "$live" "$copy" && good "$copy" "$orig" || return 1; fi ;;
+    prepare)
+      cp "$live" "$before" && good "$before" "$orig" &&
+        cp "$pack/$asset" "$stage" && chmod 644 "$stage" && good "$stage" "$changed" || return 1 ;;
+    commit)
+      mv -f "$stage" "$live" && good "$live" "$changed" || return 1 ;;
+    inspect)
+      if ! good "$live" "$orig"; then
+        good "$live" "$changed" && good "$before" "$orig" || return 1
+      fi ;;
+    undo)
+      if ! good "$live" "$orig"; then
+        good "$before" "$orig" && mv -f "$before" "$live" && good "$live" "$orig" || return 1
+      fi
+      rm -f "$stage" "$before" || return 1 ;;
+   esac
+ done
+ [ "$count" = 5 ]
+}
+restore_all() {
+ walk inspect < "$prof" && walk undo < "$prof" && sync && rmdir "$state"
+}
+if [ "$mode" = status ]; then
+ [ -d "$state" ] && walk status < "$prof" || fail "Installed files or backups differ"
+ exit 0
+fi
+if [ "$mode" != restore ]; then
+ [ ! -e "$state" ] || fail "Restore previous dots first"
+ [ "$mode" != install ] || mcn_dots_ready || fail "Install updated cluster package first for boot recovery"
+ walk pre < "$prof" || fail "Unexpected skin, configuration or SD payload"
+ [ "$mode" != probe ] || exit 0
+ mkdir -p "$card/PQDots-backup/$variant" && walk save < "$prof" || fail "Check SD backup and space"
+ [ "$mode" != check ] || exit 0
+else
+ [ -d "$state" ] || fail "No dots installation"
+ walk inspect < "$prof" || fail "Changed files or bad backup. Preserve SD."
+fi
+mcn_mount_rw || fail "Mount failed"
+trap 'mcn_mount_ro' EXIT
+if [ "$mode" = install ]; then
+ mkdir "$state" || fail "Cannot reserve state"
+ if ! walk prepare < "$prof" || ! sync || ! walk commit < "$prof"; then
+   restore_all || fail "Rollback incomplete. Do not reboot. Keep SD and recover originals."
+   fail "Rolled back. Check free space."
+ fi
+else
+ restore_all || fail "Restore incomplete. Do not reboot. Preserve SD."
+fi
+sync
+echo "CN dots $mode OK"

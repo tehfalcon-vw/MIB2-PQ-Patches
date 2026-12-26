@@ -1,0 +1,32 @@
+###########################################################################################
+#
+# mst2-cluster-nav - phone navigation on the instrument cluster
+# Copyright (c) 2026 Anton Perk. CC BY-NC-SA 4.0
+#
+# Main -> MIB STD2 Toolbox Main -> Customization -> Cluster navigation
+#
+###########################################################################################
+screen Cluster_Navigation Customization
+
+
+keyValue
+    value   String sys 0x00000000 0
+    label   "PQ Patches 1.0.0-rc.1  |  US 0478T NAV only"
+    poll    0
+
+keyValue
+    value   String sys 0x00000000 0
+    label   "CarPlay + Android Auto + CN dots. Keep power stable."
+    poll    0
+
+script
+    value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/pq_diagnose.sh"
+    label   "Diagnostics - save report to SD"
+
+script
+    value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/pq_install.sh"
+    label   "Install PQ Patches permanently"
+
+script
+    value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/pq_restore.sh"
+    label   "Restore originals and remove PQ Patches"
