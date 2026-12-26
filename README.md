@@ -2,6 +2,8 @@
 
 **1.0.0-rc.1 · Personal use only · MST2_US_VW_PQ_P0478T NAV · H29.319.93 · skin1**
 
+**Toolbox prerequisite** — Install [MIB STD2 Toolbox](https://github.com/olli991/mib-std2-pq-zr-toolbox) on the radio first. Start with a FAT32 SD card already prepared with Toolbox, then add PQ Patches to that card. The installer card must have a `toolbox/` folder at its root. PQ Patches includes only a detection file in that folder.
+
 One Toolbox action installs CarPlay and Android Auto cluster integration, the Android Auto receiver override, and CN dots. Navigation uses the arrows mode. The receiver override stays active across normal restarts and the factory receiver stays in place. No trial, separate enable step, or Bluetooth firmware operation is included.
 
 ## Firmware support and test status
@@ -24,8 +26,14 @@ Keep a working R4 setup in place. **Do not copy this menu over an existing R4 in
 
 - Confirm the exact software train in Service Mode and the navigation hardware. Requires MIB STD2 Toolbox already installed on Technisat/Preh. Other builds, Delphi, Harman, modified receivers and alternate HMI images are unsupported.
 - Park, maintain stable power and keep a separate backup. Startup changes can prevent boot. Emergency recovery depends on the radio reaching its startup script. Independent recovery may require a technician.
-- Prepare two separate FAT32 cards. Copy the **contents** of `Emergency/` to one blank card and set it aside. Copy the **contents** of `SD/` to the other blank card. The ZIP editions already have the correct root layout. The installer root must contain `custom`, `PQDots` and `toolbox`. Use one installer card per unit. Leave other Toolbox media disconnected.
-- The included toolbox folder lets the installed Toolbox locate the card. This package does not install Toolbox itself.
+## Prepare the SD cards
+
+1. **Installer card** — Back up your working Toolbox SD card. Use a clean copy with the Toolbox files already at the root and no previous patch files. If starting from a blank FAT32 card, extract MIB STD2 Toolbox to the root first.
+2. **Add PQ Patches** — Copy the **contents** of this repo’s `SD/` folder to the Toolbox card’s root. Merge matching folders. On macOS, choose **Merge** and avoid **Replace**, which can delete existing Toolbox files. If Merge is unavailable, copy the contents of each matching folder individually.
+3. **Check the layout** — Open the card and confirm that `toolbox/`, `custom/` and `PQDots/` sit side by side. The menu file should be at `custom/greenmenu/mst2-cluster-nav.esd`. If you see an enclosing `SD/` folder, move its contents up one level. Disconnect other Toolbox media before installation.
+4. **Emergency card** — Copy only the contents of `Emergency/` to a separate blank FAT32 card. Keep it out of the radio during installation and normal use.
+
+The Toolbox version used for this project detects the card by looking for the root `toolbox/` directory. That check alone cannot confirm that the card contains the full Toolbox package or that Toolbox is installed on the radio.
 
 ## Install
 
@@ -40,7 +48,7 @@ Use **Diagnostics** with the installer inserted. It reads the unit and writes `P
 
 | Result | Next step |
 |---|---|
-| Damaged SD file | Verify the ZIP checksum and extract a fresh card. Preserve previous backups. |
+| Damaged SD file | Verify the download and repeat the installer card preparation above. Preserve previous backups. |
 | Unknown configuration or firmware | Stop and keep the report. Never substitute another radio's files or relax the checks. |
 | Existing install or leftovers | Use its matching recovery tools. Avoid repeated installs. |
 | Disabled or incomplete | Keep the report and use Restore on the matching card if the unit is stable. |
