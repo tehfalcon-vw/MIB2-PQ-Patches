@@ -4,6 +4,9 @@
 
 **Toolbox prerequisite** — Install [MIB STD2 Toolbox](https://github.com/olli991/mib-std2-pq-zr-toolbox) on the radio first. Start with a FAT32 SD card already prepared with Toolbox, then add PQ Patches to that card. The installer card must have a `toolbox/` folder at its root. PQ Patches includes only a detection file in that folder.
 
+> [!WARNING]
+> **PQ Patches is incompatible with existing CarPlay or Android Auto patches**, including AAtoKombi (AAtoComi). Before copying the new menu or installing PQ Patches, use the previous patch’s own uninstall or restore procedure to return affected files to stock. Keep the original recovery card and backups. If you have R4, follow the [R4 instructions](#existing-r4-installations) below. If you cannot confirm a clean restore, stop before installing.
+
 One Toolbox action installs CarPlay and Android Auto cluster integration, the Android Auto receiver override, and CN dots. Navigation uses the arrows mode. The receiver override stays active across normal restarts and the factory receiver stays in place. No trial, separate enable step, or Bluetooth firmware operation is included.
 
 ## Firmware support and test status
@@ -33,9 +36,9 @@ Keep a working R4 setup in place. **Do not copy this menu over an existing R4 in
 Use one installer card per radio. Keep each card with its own backups.
 
 1. **Installer card** — Back up your working Toolbox SD card. Use a clean copy with the Toolbox files already at the root and no previous patch files. If starting from a blank FAT32 card, extract MIB STD2 Toolbox to the root first.
-2. **Add PQ Patches** — Extract the [locally built combined ZIP](PLUS/README.md) to the Toolbox card’s root. The repo’s `SD/` directory alone contains only the NAV payload and shared scripts. Merge matching folders. On macOS, choose **Merge** and avoid **Replace**, which can delete existing Toolbox files. If Merge is unavailable, copy the contents of each matching folder individually.
+2. **Add PQ Patches** — Download the **PQ-Patches-1.0.0-rc.2-Combined.zip** asset from the [rc.2 release](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/tag/v1.0.0-rc.2) or [build it locally](PLUS/README.md). Extract the combined ZIP to the Toolbox card’s root. The repo’s `SD/` directory alone contains only the NAV payload and shared scripts. Merge matching folders. On macOS, choose **Merge** and avoid **Replace**, which can delete existing Toolbox files. If Merge is unavailable, copy the contents of each matching folder individually.
 3. **Check the layout** — Open the card and confirm that `toolbox/`, `custom/` `PQDots/` and `PQPlus/` sit side by side. Confirm `PQPlus/PLUS-EXPERIMENTAL` exists. The menu file should be at `custom/greenmenu/mst2-cluster-nav.esd`. If you see an enclosing `SD/` folder, move its contents up one level. Disconnect other Toolbox media before installation.
-4. **Emergency card** — Copy only the contents of `Emergency/` to a separate blank FAT32 card. Keep it out of the radio during installation and normal use.
+4. **Emergency card** — Extract only the **PQ-Patches-1.0.0-rc.2-Emergency.zip** release asset (or copy the contents of `Emergency/`) to a separate blank FAT32 card. Keep it out of the radio during installation and normal use.
 
 The Toolbox version used for this project detects the card by looking for the root `toolbox/` directory. That check alone cannot confirm that the card contains the full Toolbox package or that Toolbox is installed on the radio.
 
