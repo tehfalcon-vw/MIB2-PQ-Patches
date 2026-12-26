@@ -18,6 +18,8 @@ PQ Patches adds phone navigation and music information to the display between th
 | **CarPlay and Android Auto music** | The cluster’s Audio view shows the track title, artist and album when the phone app provides them. |
 | **CN dots** | Animated dots and screen transitions adapted from Chinese-market MIB2 units appear as you switch between supported radio screens. |
 
+![MIB2 main menu with Images selected against the blue CN dots background](docs/images/cn-dots.png)
+
 The information shown depends on the phone app and instrument cluster. **PLUS support is experimental.** The package does not add Bluetooth album art or modify Bluetooth firmware.
 
 One Toolbox action installs all four features. They stay enabled across normal restarts without the installer card. The Android Auto receiver override loads automatically and leaves the factory receiver file in place. The [Restore option](#restore) removes the patches and restores the original files.
