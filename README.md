@@ -7,7 +7,20 @@
 > [!WARNING]
 > **PQ Patches is incompatible with existing CarPlay or Android Auto patches**, including AAtoKombi. Before copying the new menu or installing PQ Patches, use the previous patch’s own uninstall or restore procedure to return affected files to stock. Keep the original recovery card and backups. If you have R4, follow the [R4 instructions](#existing-r4-installations) below. If you cannot confirm a clean restore, stop before installing.
 
-One Toolbox action installs CarPlay and Android Auto cluster integration, the Android Auto receiver override, and CN dots. Navigation uses the arrows mode. The receiver override stays active across normal restarts and the factory receiver stays in place. No trial, separate enable step, or Bluetooth firmware operation is included.
+## Features
+
+PQ Patches adds phone navigation and music information to the display between the gauges, plus new transitions on the radio touchscreen.
+
+| Feature | What you’ll see |
+|---|---|
+| **CarPlay navigation** | Turn arrows, the street name and distance to the next turn on a compatible instrument cluster. An approach bar counts down as you near the turn. |
+| **Android Auto navigation** | Turn-by-turn arrows and distance to the next maneuver in the cluster’s Navigation view. The map stays on the radio touchscreen. |
+| **CarPlay and Android Auto music** | The cluster’s Audio view shows the track title, artist and album when the phone app provides them. |
+| **CN dots** | Animated dots and screen transitions adapted from Chinese-market MIB2 units appear as you switch between supported radio screens. |
+
+The information shown depends on the phone app and instrument cluster. **PLUS support is experimental.** The package does not add Bluetooth album art or modify Bluetooth firmware.
+
+One Toolbox action installs all four features. They stay enabled across normal restarts without the installer card. The Android Auto receiver override loads automatically and leaves the factory receiver file in place. The [Restore option](#restore) removes the patches and restores the original files.
 
 ## Firmware support and test status
 
