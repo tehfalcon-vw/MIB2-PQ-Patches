@@ -9,3 +9,5 @@
 *.jar binary
 *.mcf binary
 *.zip binary
+
+*.bz2 binary

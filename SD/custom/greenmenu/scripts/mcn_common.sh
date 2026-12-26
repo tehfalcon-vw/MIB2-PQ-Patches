@@ -52,13 +52,10 @@ mcn_check_version() {
   return 1
 }
 
-# The mod hooks services of the navigation build of MIB2 Standard (SAL runs CarPlay there,
-# DisplayManager encodes the cluster map). The radio build (Bolero) has the same HMI version but
-# no SAL: CarPlay runs elsewhere and nothing draws a cluster map. $1 is the card's preload.list.
+# Both 0478T builds must supply the exact matching SAL service.
 mcn_check_unit() {
   if [ ! -x /tsd/bin/sal/tsd.mibstd2.sal.main ]; then
-    echo "Aborted: this unit has no /tsd/bin/sal/tsd.mibstd2.sal.main. The mod needs the navigation"
-    echo "build of MIB2 Standard (e.g. Amundsen); radio units (Bolero) are not supported."
+    echo "Required 0478T SAL service unavailable"
     return 1
   fi
   for svc in $(awk '!/^#/ && NF == 2 && $1 !~ /:/ { print $1 }' < "$1"); do
@@ -310,9 +307,40 @@ mcn_rewrite() {
 mcn_dots_ready() {
   actual=$(sed -n '/^# >>> mst2-cluster-nav/,/^# <<< mst2-cluster-nav/p' "$HMI_SH" |
     gzip -1 -c | tail -c 8 | od -A n -t x1 | awk '{for(i=1;i<=NF;i++)s=s $i} END{print s}')
-  [ "$actual" = 202e3149a4390000 ]
+  [ "$actual" = "$PQ_BLOCK" ]
 }
 
-PQ_MANIFEST=3db1360295010000
-PQ1=193a6d414b010000
-PQ2=969cf2e54c010000
+# Select one complete set of pinned payloads. No user override or fallback.
+pq_select() {
+  case "$variant" in
+    NAV)
+      payload=$1
+      PQ_BLOCK=202e3149a4390000
+      PQ_MANIFEST=3db1360295010000
+      PQ_FW=14d054cf61020000
+      PQ1=193a6d414b010000
+      PQ2=969cf2e54c010000
+      entries="profile1 profile2" ;;
+    PLUS)
+      payload=$1/PQPlus
+      PQ_BLOCK=82789ef6e8380000
+      PQ_MANIFEST=233a94a89e010000
+      PQ_FW=3d39cece60020000
+      PQ1=a8b3ca404b010000
+      PQ2=
+      entries=profile1
+      echo "EXPERIMENTAL PLUS - untested on hardware" ;;
+    *) echo "Unknown or mixed runtime. No patch selected."; return 1 ;;
+  esac
+  [ "$train" = unknown ] || [ "$train" = MST2_US_VW_PQ_P0478T ] || {
+    echo "Different firmware train. No patch selected."
+    return 1
+  }
+  [ ! -L "$payload" ] || return 1
+  SRC=$payload/custom/mst2-cluster-nav
+  if [ "$variant" = PLUS ] && [ ! -f "$payload/PLUS-EXPERIMENTAL" ]; then
+    echo "PLUS files missing. Build the combined installer."
+    return 1
+  fi
+  return 0
+}

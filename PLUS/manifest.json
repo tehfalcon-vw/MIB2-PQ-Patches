@@ -1,0 +1,89 @@
+{
+  "PLUS-EXPERIMENTAL": {
+    "sha256": "484311bdcbb103186f5dfed1f44daa3eb1e7678e9163af61ef0065bafb8c853c",
+    "overlay": true
+  },
+  "PQDots/configuration.res": {
+    "sha256": "12a944c8458c4a3d772e7ef6c215bbe1db82833bd45d9abc870af6beb8d772f1",
+    "source": "tsd/tmp/hmi/HMI/res/configurationmanager.res",
+    "input_sha256": "94d50172bff79ad4652d57280bd26a22cef7a24fd7952b5b15378ea8fd1c0e7c",
+    "patch_sha256": "f6fcc1c02d8fd08325e0f2d9f186fe906f143ca09f9130d3861a32ad7a154ad3"
+  },
+  "PQDots/images.mcf": {
+    "sha256": "de666db662f29abde9d1d62dad22df64f12f2da8e732d36ef25737aa46849f6a",
+    "source": "tsd/tmp/hmi/Resources/skin1/images.mcf",
+    "input_sha256": "1bfa07f2a4aa1e5a8268ce1aa6cce4dfcb3f13390bca8361bca87b2f4e47d81a",
+    "patch_sha256": "54d8daffd8a409e82bc5da5c0a934c6e39ed85c0bc7d59531d936f98e87b8d16"
+  },
+  "PQDots/images.res": {
+    "sha256": "0903acf0d1c96b2baf467ca5cffbf0833fe4f0d9201a91b785278ac7edf00971",
+    "source": "tsd/tmp/hmi/Resources/skin1/images.res",
+    "input_sha256": "739fd5b56e0de64ba794e35690cfa56c7fde144aef4c0e78176c2d93bc7f9257",
+    "patch_sha256": "8ad97cd5542fbc5adfa47d7f30e73b0ac04e18986cb886fa14efaf7f5e05b517"
+  },
+  "PQDots/profile1": {
+    "sha256": "6e10489222011483714d939f2076b73146d97111f0faada0bbb25a62419527e1",
+    "overlay": true
+  },
+  "PQDots/skinanim.res": {
+    "sha256": "6f7ee5b013781b37a1ca521a6cbf3cc903e9033a53c6d524e72face610185f4a",
+    "source": "tsd/tmp/hmi/Resources/skin1/view/skinanim.res",
+    "input_sha256": "2f80724f5caa8c6431ca00cb4a9cad123be775af62135771b6d695eb360596ad",
+    "patch_sha256": "c8d24192f49854519f25d6a6c1504178be8bc20c7cf9dc66988cace120d5ea41"
+  },
+  "PQDots/stock.zip": {
+    "sha256": "725bb82acd3d2e1d96e255e8b1c1050cc03be625923db7232f8381bc770ffdfb",
+    "source": "tsd/tmp/hmi/Resources/skin1/viewhandler.zip",
+    "input_sha256": "66a868412ea3130e55245e6dd1528ae6607863d7f93eac85ff35e9548783e955",
+    "patch_sha256": "094933f90cbb742f0486935bdf68fda5f020a4039786a1bc28a78864ae4ec17d"
+  },
+  "custom/mst2-cluster-nav/AA-LICENSE.md": {
+    "sha256": "efb53eb289d62d6c98dcb0c3d31d4b43ba259d7e795960ec0a7ee0673b589ab5"
+  },
+  "custom/mst2-cluster-nav/LICENSE": {
+    "sha256": "e66c269d4819aaab34b49ef5220c4ddab6756f21bb5180761a4eb8561f2b7bbd"
+  },
+  "custom/mst2-cluster-nav/MANIFEST": {
+    "sha256": "f4b82ee25361aa5e6b24a20a7c7180ccdf36b9564a3b836b9c624705dceee0a6",
+    "overlay": true
+  },
+  "custom/mst2-cluster-nav/MUSIC-LICENSE": {
+    "sha256": "8038ffda001bdb146dd7168eea07a8d191584ba32a28f8a2585b90bf0ce020b6"
+  },
+  "custom/mst2-cluster-nav/NOTICE": {
+    "sha256": "27ba69cacbeef6d4b5935e5e7ee8a00279a5521cc2001994d0eecc7c3607b1cd",
+    "overlay": true
+  },
+  "custom/mst2-cluster-nav/bundles.block": {
+    "sha256": "fef433be95ba1920c20bca6d06dac571bf4b24f689b4004680bd01a75c8897c0"
+  },
+  "custom/mst2-cluster-nav/firmware.list": {
+    "sha256": "e0245c4f588759f222f82cbcf6bc5f330a07d535c78c21f2f157a92f970c91d6",
+    "overlay": true
+  },
+  "custom/mst2-cluster-nav/libext.google.gal.receiver.so": {
+    "sha256": "6a4caf28edcea4bc09589e5e82e31220a17f61ccc1ae375c99d5df9b3034a8c3",
+    "source": "tsd/lib/sal/gal/libext.google.gal.receiver.so",
+    "input_sha256": "c80164d62b69478c7f7ab7b2719b6ced7a529d7a24c2cd386cb6c399b22ae8c2",
+    "patch_sha256": "88243a1f4eb39b2ba2c2f4840b59aac01c1f9d86956e9708f905903b9795fe8a"
+  },
+  "custom/mst2-cluster-nav/libmcn_ipod.so": {
+    "sha256": "62bc93e55d2b79289d10ed9950a11cd3e00fb480738f7385fabb9e3a61862274"
+  },
+  "custom/mst2-cluster-nav/libmcn_sal.so": {
+    "sha256": "6020992fd7634ccec25603721969e1ff04a1411e5cf4044d7187c93a59e949f9"
+  },
+  "custom/mst2-cluster-nav/mst2-cluster-nav.jar": {
+    "sha256": "fc6cffb06152a11cf823b642b3cdab3b0b82faadc2b060cd783188c88e6af317",
+    "source": "SD/custom/mst2-cluster-nav/mst2-cluster-nav.jar",
+    "input_sha256": "a67828a89a24173c78c0b440cb647aa08a5610199f7036a50407af45f85368ff",
+    "patch_sha256": "63dce9e225b185069411f5faae682dc01adff8084a50301836ff702e310d557c"
+  },
+  "custom/mst2-cluster-nav/preload.list": {
+    "sha256": "7b0f7df6febfe93dd9fe986c1cbc1322d3566a92d3b0ca64daa454993e5218e2"
+  },
+  "custom/mst2-cluster-nav/runHMI.block": {
+    "sha256": "2f199add0b247cb482544f67e757efcb270c838baa9afdc7e815eb6234bd517a",
+    "overlay": true
+  }
+}

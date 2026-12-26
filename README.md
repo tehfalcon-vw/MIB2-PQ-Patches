@@ -1,6 +1,6 @@
 # PQ Patches
 
-**1.0.0-rc.1 · Personal use only · MST2_US_VW_PQ_P0478T NAV · H29.319.93 · skin1**
+**1.0.0-rc.2 · Personal use only · MST2_US_VW_PQ_P0478T NAV + experimental PLUS · H29.319.93 · skin1**
 
 **Toolbox prerequisite** — Install [MIB STD2 Toolbox](https://github.com/olli991/mib-std2-pq-zr-toolbox) on the radio first. Start with a FAT32 SD card already prepared with Toolbox, then add PQ Patches to that card. The installer card must have a `toolbox/` folder at its root. PQ Patches includes only a detection file in that folder.
 
@@ -8,18 +8,16 @@ One Toolbox action installs CarPlay and Android Auto cluster integration, the An
 
 ## Firmware support and test status
 
-**Installation support** — `MST2_US_VW_PQ_P0478T` (Volkswagen US PQ, Technisat/Preh MIB2 Standard **NAV**, HMI `H29.319.93`, `skin1`). Check the entire train in Service Mode. The number 0478 alone is insufficient. Other regions, software trains, non-navigation variants and skins are unsupported for installation.
+Only Volkswagen US PQ Technisat/Preh MIB2 Standard **`MST2_US_VW_PQ_P0478T`**, HMI **`H29.319.93`**, **`skin1`**. Check the full train in Service Mode. Other trains, regions and skins are unsupported.
 
-**PLUS owners** — Use **Diagnostics v2** only. The same 0478T firmware archive contains both `cpu` (NAV) and `cpuplus` (PLUS). Both report HMI `H29.319.93`. Six native files, including the Android Auto receiver, differ. The skin and configuration also differ. The cluster code depends on factory navigation readiness. The NAV payload is blocked on PLUS. Follow steps 1 and 2 below, then [send the diagnostic report](#what-to-send-us). Skip Install and Restore.
+The combined installer automatically selects **NAV** or **experimental PLUS**. All six runtime files must match one variant. Unknown or mixed sets stop installation. The installer checks the selected HMI, skin, configuration and SD files before installing. There is no manual override. PLUS requires a NavSD-capable instrument cluster for arrows. A compass-only cluster may never display directions.
 
-| What was tested | Result |
-|---|---|
-| Earlier R4 setup on one physical radio running `MST2_US_VW_PQ_P0478T` | The owner reported a successful trial boot, permanent enablement and a successful CN dots install with profile 2. |
-| PQ Patches 1.0.0-rc.1 on local fixtures for this train | Both configuration profiles passed simulated installation, rollback and restore. |
-| PLUS firmware fixture | Diagnostics v2 identified all six PLUS runtime files and blocked NAV installation. No physical PLUS test. |
-| PQ Patches 1.0.0-rc.1 on a physical radio | Pending. The new one-step installation and emergency recovery still need hardware verification. |
+| Variant | Hardware evidence | Combined installer tests |
+|---|---|---|
+| NAV (`cpu`) | One owner reported a successful R4 trial, permanent enablement and profile 2 dots on this train. | Both stock configuration profiles passed simulated install, rollback and restore. |
+| PLUS (`cpuplus`) | **Experimental. No physical PLUS test yet.** | The stock PLUS configuration passed simulated install, rollback and restore. |
 
-See [validation and both configuration fingerprints](VALIDATION.md) and the [required stock firmware files](SD/custom/mst2-cluster-nav/firmware.list).
+The complete rc.2 workflow, phone guidance and emergency recovery still need hardware verification. See [validation and fingerprints](VALIDATION.md), [NAV requirements](SD/custom/mst2-cluster-nav/firmware.list) and [PLUS requirements](PLUS/overlay/custom/mst2-cluster-nav/firmware.list).
 
 ## Existing R4 installations
 
@@ -27,13 +25,16 @@ Keep a working R4 setup in place. **Do not copy this menu over an existing R4 in
 
 ## Before installing
 
-- Confirm the exact software train in Service Mode and the navigation hardware. Requires MIB STD2 Toolbox already installed on Technisat/Preh. Other builds, Delphi, Harman, modified receivers and alternate HMI images are unsupported.
+- Confirm the exact software train in Service Mode and the cluster capabilities. Requires MIB STD2 Toolbox already installed on Technisat/Preh. Other builds, Delphi, Harman, modified receivers and alternate HMI images are unsupported.
 - Park, maintain stable power and keep a separate backup. Startup changes can prevent boot. Emergency recovery depends on the radio reaching its startup script. Independent recovery may require a technician.
+
 ## Prepare the SD cards
 
+Use one installer card per radio. Keep each card with its own backups.
+
 1. **Installer card** — Back up your working Toolbox SD card. Use a clean copy with the Toolbox files already at the root and no previous patch files. If starting from a blank FAT32 card, extract MIB STD2 Toolbox to the root first.
-2. **Add PQ Patches** — Copy the **contents** of this repo’s `SD/` folder to the Toolbox card’s root. Merge matching folders. On macOS, choose **Merge** and avoid **Replace**, which can delete existing Toolbox files. If Merge is unavailable, copy the contents of each matching folder individually.
-3. **Check the layout** — Open the card and confirm that `toolbox/`, `custom/` and `PQDots/` sit side by side. The menu file should be at `custom/greenmenu/mst2-cluster-nav.esd`. If you see an enclosing `SD/` folder, move its contents up one level. Disconnect other Toolbox media before installation.
+2. **Add PQ Patches** — Extract the [locally built combined ZIP](PLUS/README.md) to the Toolbox card’s root. The repo’s `SD/` directory alone contains only the NAV payload and shared scripts. Merge matching folders. On macOS, choose **Merge** and avoid **Replace**, which can delete existing Toolbox files. If Merge is unavailable, copy the contents of each matching folder individually.
+3. **Check the layout** — Open the card and confirm that `toolbox/`, `custom/` `PQDots/` and `PQPlus/` sit side by side. Confirm `PQPlus/PLUS-EXPERIMENTAL` exists. The menu file should be at `custom/greenmenu/mst2-cluster-nav.esd`. If you see an enclosing `SD/` folder, move its contents up one level. Disconnect other Toolbox media before installation.
 4. **Emergency card** — Copy only the contents of `Emergency/` to a separate blank FAT32 card. Keep it out of the radio during installation and normal use.
 
 The Toolbox version used for this project detects the card by looking for the root `toolbox/` directory. That check alone cannot confirm that the card contains the full Toolbox package or that Toolbox is installed on the radio.
@@ -41,9 +42,9 @@ The Toolbox version used for this project detects the card by looking for the ro
 ## Install
 
 1. Insert the installer into SD1. Open Green Engineering Menu → MIB STD2 Toolbox → Customization → GreenMenu → **Copy custom Green Engineering Menu screens and scripts to unit**. Wait for completion, then reopen the menu.
-2. Open **Customization → Cluster_Navigation** and check the heading **PQ Patches 1.0.0-rc.1**. Run **Diagnostics v2** and wait for the saved report path. Stop on PLUS, an unknown profile or any failed check.
-3. **NAV only** — Select **Install PQ Patches permanently** once. Leave the card and power alone through checks, backups and installation. Wait for **PQ Patches installed permanently. Reboot now.** A generic Toolbox completion line alone does not confirm installation.
-4. After success, hold the radio power knob for about 10 seconds to restart. Check CN dots transitions, radio audio, factory navigation, wired CarPlay and Android Auto. Try route start, cancel, track changes and reconnect while parked. Verify another startup without the installer card. Keep the card and backups.
+2. Open **Customization → Cluster_Navigation** and check the heading **PQ Patches 1.0.0-rc.2**. Run **Diagnostics v2** and wait for the saved report path. Check the report for `NAV=6/6` or `PLUS=6/6` and the matching selected variant. Stop on any failed check, unexpected selection or unknown profile.
+3. Select **Install PQ Patches permanently (auto-detect)** once. Leave the card and power alone through checks, backups and installation. Wait for **PQ Patches installed permanently. Reboot now.** A generic Toolbox completion line alone does not confirm installation.
+4. After success, hold the radio power knob for about 10 seconds to restart. Check CN dots transitions, radio audio, factory navigation where fitted, wired CarPlay and Android Auto. Try route start, cancel, track changes and reconnect while parked. Verify another startup without the installer card. Keep the card and backups.
 
 ## What to send us
 
@@ -64,10 +65,11 @@ Diagnostics reads the unit and writes only to the SD card. Reports include train
 
 ## Troubleshooting
 
-The final `END` line gives the action and exit status. Zero means the action completed, 2 on Diagnostics identifies PLUS, and other nonzero values indicate an error. A missing end line means completion is unconfirmed. Install stops if a new log cannot be created. Restore can continue without logging when the card cannot be written.
+The final `END` line gives the action and exit status. Zero means the action completed. A nonzero value indicates a problem. Look for the selected variant and the first failed check. A missing end line means completion is unconfirmed. Install stops if a new log cannot be created. Restore can continue without logging when the card cannot be written.
 
 | Result | Next step |
 |---|---|
+| PLUS files missing | Build the combined ZIP and merge its full contents onto the Toolbox card. |
 | Damaged SD file | Verify the download and repeat the installer card preparation above. Preserve previous backups. |
 | Unknown configuration or firmware | Stop and keep the report. Never substitute another radio's files or relax the checks. |
 | Existing install or leftovers | Use its matching recovery tools. Avoid repeated installs. |

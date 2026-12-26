@@ -4,9 +4,11 @@ fail() { echo "Dots stopped. $*"; exit 1; }
 mode=$1
 case "$mode" in install|restore|check|status|probe) ;; *) exit 1;; esac
 card=$(mcn_card) || fail "Insert PQ Patches SD"
-pack=$card/PQDots
-prof=$pack/profile
-fw=$card/custom/mst2-cluster-nav/firmware.list
+. /tsd/etc/persistence/esd/scripts/pq_report.sh || exit 1
+pq_detect > /dev/null
+pq_select "$card" || fail "Cannot select matching payload"
+pack=$payload/PQDots
+fw=$SRC/firmware.list
 res=/tsd/hmi/Resources
 state=$res/.pq0478dots
 skin=$res/skin1
@@ -16,14 +18,17 @@ good() { [ -f "$1" ] && [ ! -L "$1" ] && [ "$(mcn_sum "$1")" = "$2" ]; }
 target=$cfg
 [ -e "$target" ] || target=$cfg.pq0478before
 id=$(mcn_sum "$target")
-case "$id" in
- 5aa97b9ec8250100|3be02ff736260100) variant=profile1; expected=$PQ1 ;;
- 0640658fc8250100|670931e636260100) variant=profile2; expected=$PQ2 ;;
+case "$variant/$id" in
+ NAV/5aa97b9ec8250100|NAV/3be02ff736260100) selected=profile1; expected=$PQ1 ;;
+ NAV/0640658fc8250100|NAV/670931e636260100) selected=profile2; expected=$PQ2 ;;
+ PLUS/66e94490ca020100|PLUS/138e632a38030100) selected=profile1; expected=$PQ1 ;;
  *) fail "Unknown configurationmanager.res $id" ;;
 esac
-echo "CN dots $variant configuration $id"
-prof=$pack/$variant
-good "$prof" "$expected" && good "$fw" 14d054cf61020000 || fail "Check SD profile"
+echo "CN dots $variant $selected configuration $id"
+selected_backup=$selected
+[ "$variant" != PLUS ] || selected_backup=plus1
+prof=$pack/$selected
+good "$prof" "$expected" && good "$fw" "$PQ_FW" || fail "Check SD profile"
 read mapid < "$prof"
 good "$res/skin0/imageidmap.res" "$mapid" || fail "Unexpected image map"
 [ ! -L "$skin" ] && [ ! -L "$skin/view" ] && [ ! -L "$state" ] || fail "Unexpected link"
@@ -37,7 +42,7 @@ walk() {
    [ "$rel" != configurationmanager.res ] || live=$cfg
    before=$live.pq0478before
    stage=$live.pq0478new
-   copy=$card/PQDots-backup/$variant/$asset
+   copy=$card/PQDots-backup/$selected_backup/$asset
    [ ! -L "$live" ] && [ ! -L "$before" ] && [ ! -L "$stage" ] || return 1
    case "$1" in
     status)
@@ -81,7 +86,7 @@ if [ "$mode" != restore ]; then
  [ "$mode" != install ] || mcn_dots_ready || fail "Install updated cluster package first for boot recovery"
  walk pre < "$prof" || fail "Unexpected skin, configuration or SD payload"
  [ "$mode" != probe ] || exit 0
- mkdir -p "$card/PQDots-backup/$variant" && walk save < "$prof" || fail "Check SD backup and space"
+ mkdir -p "$card/PQDots-backup/$selected_backup" && walk save < "$prof" || fail "Check SD backup and space"
  [ "$mode" != check ] || exit 0
 else
  [ -d "$state" ] || fail "No dots installation"

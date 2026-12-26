@@ -6,7 +6,6 @@ scripts=/tsd/etc/persistence/esd/scripts
 action=$1
 pq_abort() { echo "STOP $*"; exit 1; }
 CARD=$(mcn_card) || pq_abort "Insert PQ Patches SD."
-SRC=$CARD/custom/mst2-cluster-nav
 STATE=/tsd/hmi/Resources/.pq0478dots
 BACK=$MCN/backup
 SDCOPY=$CARD/PQ-Patches-backup
@@ -19,7 +18,7 @@ check() {
   [ "$(mcn_sum "$SRC/MANIFEST")" = "$PQ_MANIFEST" ] || pq_abort "Card version or manifest mismatch."
   mcn_verify_card "$SRC" && mcn_arm_so "$SRC/$GAL" || pq_abort "Damaged SD payload."
   mcn_check_version && mcn_check_unit "$SRC/preload.list" &&
-    mcn_check_firmware "$SRC/firmware.list" || pq_abort "Requires original US PQ 0478T NAV firmware."
+    mcn_check_firmware "$SRC/firmware.list" || pq_abort "Requires original US PQ 0478T $variant firmware."
   for path in "$MCN" "$LIBDIR" "$HMI_SH" "$BUNDLES" "$CPU_CONF" "$HMI_BAK" "$STATE" "$BACK"; do
     [ ! -L "$path" ] && [ ! -L "$path.mcn" ] || pq_abort "Unexpected link $path"
   done
@@ -53,26 +52,28 @@ stage() {
   echo "STEP $(/bin/date -t) $*"
   sync
 }
-echo "PQ Patches 1.0.0-rc.1 | diagnostics v2"
+echo "PQ Patches 1.0.0-rc.2 | diagnostics v2"
 pq_history
+pq_detect
+if ! pq_select "$CARD"; then
+  if [ "$action" = diagnose ]; then
+    SRC=$CARD/missing
+    pq_inventory
+  fi
+  pq_abort "Selection failed. Preserve the report."
+fi
+echo "Selected $variant"
 report() {
   pq_inventory
   echo "Manifest $(mcn_sum "$SRC/MANIFEST") expected $PQ_MANIFEST"
-  if [ "$variant" = PLUS ]; then
-    echo "PLUS identified. Diagnostics only. NAV installation blocked."
-    return 2
-  fi
-  if [ "$train" != unknown ] && [ "$train" != MST2_US_VW_PQ_P0478T ]; then
-    pq_abort "Different firmware train."
-  fi
   check
-  for entry in profile1 profile2; do
+  for entry in $entries; do
     if [ "$entry" = profile1 ]; then expected=$PQ1; else expected=$PQ2; fi
-    profile=$CARD/PQDots/$entry
+    profile=$payload/PQDots/$entry
     [ "$(mcn_sum "$profile")" = "$expected" ] || pq_abort "Damaged $entry"
     ( read map || exit 1
       while read rel old asset planned; do
-        actual=$(mcn_sum "$CARD/PQDots/$asset")
+        actual=$(mcn_sum "$payload/PQDots/$asset")
         echo "SD $asset $actual expected $planned"
         [ "$actual" = "$planned" ] || exit 1
       done
@@ -100,7 +101,8 @@ finish() {
   rmdir "$lock"
 }
 trap finish EXIT
-stage "Verify SD and NAV firmware"
+[ "$variant" != PLUS ] || echo "Experimental PLUS - NavSD cluster required"
+stage "Verify SD and $variant firmware"
 check
 # Never overwrite later edits. Require an exact original after removing our additions.
 original() {
@@ -177,4 +179,4 @@ if ! dots install || ! touch "$MCN/enabled" || ! sync || ! rm "$MCN/installing" 
   undo
   pq_abort "Install failed and was rolled back."
 fi
-echo "PQ Patches installed permanently. Reboot now."
+echo "PQ Patches installed permanently. Reboot now. ($variant)"

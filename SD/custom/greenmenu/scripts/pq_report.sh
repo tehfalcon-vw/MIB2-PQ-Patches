@@ -9,6 +9,7 @@ pq_compare() {
   if [ "$actual" = "$2" ]; then tag=NAV; nav_hits=$((nav_hits+1)); fi
   if [ "$actual" = "$3" ]; then tag=PLUS; plus_hits=$((plus_hits+1)); fi
   case "$actual" in
+    76b6b89e38d9c700|c49b6ddcc0070300|f184afe267350400|9220123a7ed28e00|138e632a38030100) tag=PLUS-patched ;;
     0640658fc8250100) tag=NAV-alternate ;;
     3be02ff736260100|670931e636260100|fe003d38e4ac2601|1ca90109b8ad0300|ff4b947fa2d50500|2c5008ee3e7eba00) tag=NAV-patched ;;
   esac
@@ -42,7 +43,7 @@ pq_history() {
     head -1 "$MCN/off-reason"
   fi
 }
-pq_inventory() {
+pq_detect() {
   echo "--- Compatibility for MST2_US_VW_PQ_P0478T ---"
   vault=/tsd/var/persistence/.persistence.vault
   train=unknown
@@ -63,11 +64,14 @@ pq_inventory() {
   [ "$nav_hits" != 6 ] || variant=NAV
   [ "$plus_hits" != 6 ] || variant=PLUS
   echo "Native profile=$variant NAV=$nav_hits/6 PLUS=$plus_hits/6"
+}
+pq_inventory() {
   for path in "$HMI_SH" "$CPU_CONF" "$BUNDLES" /tsd/hmi/ifs/MIBHMI.jxe /tsd/hmi/Resources/skin0/imageidmap.res /usr/lib/libiap2client.so.1 /usr/sbin/mm-ipod /lib/dll/ipod-drvr-iap2.so; do
     echo "$path $(pq_id "$path")"
   done
   skinroot=/tsd/hmi/Resources/skin1
   pq_compare /tsd/hmi/HMI/res/configurationmanager.res 5aa97b9ec8250100 66e94490ca020100
+  echo "PLUS patched=138e632a38030100"
   echo "NAV alternate stock=0640658fc8250100 patched=3be02ff736260100/670931e636260100"
   pq_compare "$skinroot/images.mcf" b3d73343607d2201 d339aabdb4a9c300
   pq_compare "$skinroot/images.res" f3133c9c68800300 a531e8b370da0200
@@ -83,5 +87,5 @@ pq_inventory() {
   grep -q "$LIBDIR/libmcn_sal.so" "$CPU_CONF" && echo "SAL preload configured" || echo "SAL preload absent"
   mcn_dots_ready && echo "Startup guard matches" || echo "Startup guard absent or differs"
   [ ! -d "$STATE" ] || echo "CN dots state present"
-  echo "--- NAV checks ---"
+  echo "--- $variant checks ---"
 }

@@ -1,0 +1,11 @@
+# MST2_US_VW_PQ_P0478T PLUS experimental only. CRC32 + length.
+/tsd/lib/common/libtsd.common.so 9452a8d4900f0c00
+/tsd/lib/connectivitycommon/libtsd.connectivity.common.so 0b1d11b05c380200
+/tsd/bin/sal/tsd.mibstd2.sal.main 4743b2060cb64600
+/tsd/lib/sal/carplay/libext.apple.carplay.airplay.so 6d3605e1ec310300
+/tsd/lib/sal/carplay/libext.apple.carplay.support.so f83ee6fc346d0a00
+/tsd/lib/sal/gal/libext.google.gal.receiver.so ba32a62fb8361600
+/usr/lib/libiap2client.so.1 db13f7e02b580000
+/usr/sbin/mm-ipod ace1ba805d9e0000
+/lib/dll/ipod-drvr-iap2.so 61aac55e1ec40b00
+/tsd/hmi/ifs/MIBHMI.jxe 9e2bce8ea0fd7c02

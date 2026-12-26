@@ -11,12 +11,12 @@ screen Cluster_Navigation Customization
 
 keyValue
     value   String sys 0x00000000 0
-    label   "PQ Patches 1.0.0-rc.1  |  US 0478T NAV install, PLUS diagnostics"
+    label   "PQ Patches 1.0.0-rc.2 | US 0478T NAV + experimental PLUS"
     poll    0
 
 keyValue
     value   String sys 0x00000000 0
-    label   "CarPlay + Android Auto + CN dots. Keep power stable."
+    label   "Auto-detect. PLUS untested. NavSD cluster required."
     poll    0
 
 script
@@ -25,7 +25,7 @@ script
 
 script
     value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/pq_install.sh"
-    label   "Install PQ Patches permanently"
+    label   "Install PQ Patches permanently (auto-detect)"
 
 script
     value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/pq_restore.sh"

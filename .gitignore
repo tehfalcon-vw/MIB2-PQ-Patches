@@ -13,3 +13,12 @@ __pycache__/
 **/PQDots-check/
 **/PQ-Patches-report.txt
 **/PQ-Patches-Logs/
+
+*.7z
+*.tar.gz
+*.ifs
+*.class
+/PLUS/*.jar
+/PLUS/*.so
+/PLUS/*.res
+/PLUS/*.mcf
