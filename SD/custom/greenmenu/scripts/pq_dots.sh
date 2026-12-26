@@ -103,5 +103,6 @@ if [ "$mode" = install ]; then
 else
  restore_all || fail "Restore incomplete. Do not reboot. Preserve SD."
 fi
-sync
+mcn_mount_ro || fail "Cannot confirm read-only remount"
+trap - EXIT
 echo "CN dots $mode OK"

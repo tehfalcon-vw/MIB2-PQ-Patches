@@ -17,8 +17,11 @@ owned() { [ -f "$MCN/pq-owner" ] && [ "$(cat "$MCN/pq-owner")" = "$PQ_MANIFEST" 
 check() {
   [ "$(mcn_sum "$SRC/MANIFEST")" = "$PQ_MANIFEST" ] || pq_abort "Card version or manifest mismatch."
   mcn_verify_card "$SRC" && mcn_arm_so "$SRC/$GAL" || pq_abort "Damaged SD payload."
-  mcn_check_version && mcn_check_unit "$SRC/preload.list" &&
-    mcn_check_firmware "$SRC/firmware.list" || pq_abort "Requires original US PQ 0478T $variant firmware."
+  mcn_check_version && mcn_check_unit "$SRC/preload.list" || pq_abort "Requires original US PQ 0478T $variant firmware."
+  if ! mcn_check_firmware "$SRC/firmware.list"; then
+    [ "$action" = restore ] || pq_stock_stop "Non-stock or missing firmware file."
+    pq_abort "Requires original US PQ 0478T $variant firmware."
+  fi
   for path in "$MCN" "$LIBDIR" "$HMI_SH" "$BUNDLES" "$CPU_CONF" "$HMI_BAK" "$STATE" "$BACK"; do
     [ ! -L "$path" ] && [ ! -L "$path.mcn" ] || pq_abort "Unexpected link $path"
   done
@@ -33,16 +36,15 @@ registered() {
 }
 fresh() {
   if mcn_traces || [ -e "$MCN" ] || [ -e "$LIBDIR" ] || [ -e "$STATE" ]; then
-    pq_abort "Existing install or leftovers. Keep R4 or use its own restore first."
+    if owned; then pq_abort "PQ Patches already installed. Use Restore first."; fi
+    pq_stock_stop "Existing cluster patch or leftovers. Keep R4 recovery media."
   fi
   for v in /media/mp00?; do
     [ ! -e "$v/mst2-cluster-nav-disable" ] && [ ! -e "$v/pq0478-dots-restore" ] || pq_abort "Remove recovery card."
     [ "$v" = "$CARD" ] || [ ! -e "$v/custom/mst2-cluster-nav" ] || pq_abort "Use one patch card."
   done
-  if mcn_navignore_lines || grep -q 'CarPlayNowPlaying[.]jar' "$HMI_SH" ||
-     { [ -f "$HMI_BAK" ] && grep -q 'CarPlayNowPlaying[.]jar' "$HMI_BAK"; }; then
-    pq_abort "Remove standalone music or dual navigation first."
-  fi
+  pq_phone_startup
+  if mcn_navignore_lines; then pq_stock_stop "Dual navigation enabled."; fi
   if grep -Eq '^Bundle\.(Name|Activator)\.58 *=' "$BUNDLES" ||
      ! grep -q '^Bundle\.Startup\.Lateload = ' "$BUNDLES" ||
      grep '^Bundle\.Startup\.Lateload = ' "$BUNDLES" | grep -Eq '([, ]58)(,|$)' ; then pq_abort "Bundle 58 conflict or unexpected bundle list."; fi
@@ -50,15 +52,20 @@ fresh() {
 . "$scripts/pq_report.sh" || exit 1
 stage() {
   echo "STEP $(/bin/date -t) $*"
-  sync
+  sync || pq_abort "Stage sync failed. Keep power on."
 }
-echo "PQ Patches 1.0.0-rc.2 | diagnostics v2"
+echo "PQ Patches 1.0.0-rc.3 | diagnostics v2"
 pq_history
 pq_detect
 if ! pq_select "$CARD"; then
   if [ "$action" = diagnose ]; then
     SRC=$CARD/missing
     pq_inventory
+  fi
+  if [ "$action" != restore ] && [ "$variant" = unknown ] &&
+     { [ "$train" = unknown ] || [ "$train" = MST2_US_VW_PQ_P0478T ]; } &&
+     { [ "$nav_hits" -ge 3 ] || [ "$plus_hits" -ge 3 ]; }; then
+    pq_stock_stop "${phone_issue:-Mixed or modified runtime} differs from stock."
   fi
   pq_abort "Selection failed. Preserve the report."
 fi
@@ -172,11 +179,16 @@ install_cluster() {
 }
 rw=yes
 mcn_mount_rw && install_cluster || { undo; pq_abort "Registration failed and was rolled back."; }
-mcn_mount_ro
+mcn_mount_ro || { undo; pq_abort "Remount failed. Check rollback."; }
 rw=no
 stage "Install CN dots and enable permanent startup"
-if ! dots install || ! touch "$MCN/enabled" || ! sync || ! rm "$MCN/installing" || ! sync; then
+phase=inspect
+if ! dots install || ! dots status || ! owned || ! registered || ! originals ||
+   [ "$(cat "$MCN/mode")" != arrows ] || ! touch "$MCN/enabled" || ! sync || ! rm "$MCN/installing" || ! sync; then
   undo
   pq_abort "Install failed and was rolled back."
 fi
-echo "PQ Patches installed permanently. Reboot now. ($variant)"
+[ -f "$MCN/enabled" ] && [ ! -e "$MCN/installing" ] || pq_abort "Activation check failed."
+trap - EXIT
+rm -f "$lock/compare" && rmdir "$lock" && sync || pq_abort "Final cleanup or sync failed."
+echo "PQ Patches installed permanently. Verified $variant"

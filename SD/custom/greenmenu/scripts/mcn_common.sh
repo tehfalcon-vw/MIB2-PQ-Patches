@@ -117,8 +117,10 @@ mcn_mount_rw() {
 }
 
 mcn_mount_ro() {
-  sync
-  /bin/mount -t qnx6 -o remount,ro /dev/hd0t177 / || echo "WARNING system remount failed"
+  mount_sync=ok
+  sync || { echo "WARNING sync failed"; mount_sync=failed; }
+  /bin/mount -t qnx6 -o remount,ro /dev/hd0t177 / || { echo "WARNING system remount failed"; return 1; }
+  [ "$mount_sync" = ok ]
 }
 
 # Append $MCN/<lib> to LD_PRELOAD of each service in preload.list ($1), or give the service an

@@ -52,14 +52,19 @@ pq_detect() {
   fi
   [ -n "$train" ] || train=unknown
   echo "Reported train=$train HMI=$(mcn_hmi_version) expected H29.319.93"
+  phone_issue=
   nav_hits=0
   plus_hits=0
   pq_compare /tsd/lib/common/libtsd.common.so 3cf7af5d78120c00 9452a8d4900f0c00
   pq_compare /tsd/lib/connectivitycommon/libtsd.connectivity.common.so ea04b5005c380200 0b1d11b05c380200
   pq_compare /tsd/bin/sal/tsd.mibstd2.sal.main 3577019e54b54600 4743b2060cb64600
+  [ "$tag" != DIFF ] || phone_issue="SAL service"
   pq_compare /tsd/lib/sal/carplay/libext.apple.carplay.airplay.so 02fb232eec310300 6d3605e1ec310300
+  [ "$tag" != DIFF ] || phone_issue="CarPlay AirPlay"
   pq_compare /tsd/lib/sal/carplay/libext.apple.carplay.support.so 19574bd0346d0a00 f83ee6fc346d0a00
+  [ "$tag" != DIFF ] || phone_issue="CarPlay support"
   pq_compare /tsd/lib/sal/gal/libext.google.gal.receiver.so 9af29edda8361600 ba32a62fb8361600
+  [ "$tag" != DIFF ] || phone_issue="Android Auto receiver"
   variant=unknown
   [ "$nav_hits" != 6 ] || variant=NAV
   [ "$plus_hits" != 6 ] || variant=PLUS
@@ -88,4 +93,41 @@ pq_inventory() {
   mcn_dots_ready && echo "Startup guard matches" || echo "Startup guard absent or differs"
   [ ! -d "$STATE" ] || echo "CN dots state present"
   echo "--- $variant checks ---"
+}
+
+# These messages must fit the final seven lines displayed by pq_record.
+pq_stock_stop() {
+  echo "STOP $1"
+  echo "Possible CarPlay or Android Auto patch."
+  echo "Restore to stock first with the previous patch's undo."
+  echo "Reboot and run Diagnostics before installing."
+  exit 1
+}
+
+# Called only for unowned installations. PQ Patches itself overrides SAL.
+pq_phone_startup() {
+  for f in "$HMI_SH" "$HMI_BAK" "$BUNDLES" "$CPU_CONF"; do
+    [ "$f" != "$HMI_BAK" ] || [ -e "$f" ] || continue
+    [ -f "$f" ] && [ -r "$f" ] || pq_abort "Cannot inspect $f"
+    if grep -Ei 'AAto(Kombi|Comi)|CarPlayNowPlaying[.]jar|CarPlayTo(Kombi|MFD)|libmcn_(sal|ipod)[.]so|mst2-carplay-(navigation|music)-mfd' "$f" | grep -qv '^[[:space:]]*#'; then
+      pq_stock_stop "Phone patch entry in ${f##*/}"
+    fi
+  done
+  # Check the effective service paths even if an override has an arbitrary name.
+  awk '
+    $1 == "service" { sal = ($2 == "iMX6.SAL"); if (sal) count++ }
+    sal && $1 == "envar" && $2 == "LD_LIBRARY_PATH" {
+      paths++
+      if (NF != 3 || $3 != "/tsd/lib/common:/tsd/lib/sal/carplay:/tsd/lib/sal/gal:/tsd/lib/connectivitycommon") bad=1
+    }
+    sal && $1 == "envar" && $2 == "LD_PRELOAD" {
+      loads++
+      if (NF != 3 || $3 != "/lib/libmmappriofix.so.1") bad=1
+    }
+    sal && $1 == "command" {
+      commands++
+      if (NF != 2 || $2 != "/tsd/bin/sal/tsd.mibstd2.sal.main") bad=1
+    }
+    END { exit (bad || count != 1 || paths != 1 || loads != 1 || commands != 1) }
+  ' < "$CPU_CONF" || pq_stock_stop "Unexpected SAL startup in cpu.conf"
 }

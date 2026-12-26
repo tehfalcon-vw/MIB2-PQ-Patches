@@ -1,6 +1,6 @@
-# Validation for 1.0.0-rc.2
+# Validation for 1.0.0-rc.3
 
-The only hardware reference is one Volkswagen US PQ Technisat/Preh NAV unit running `MST2_US_VW_PQ_P0478T`, HMI `H29.319.93`, `skin1`. The earlier R4 boot and profile 2 dots installation were reported successful on that radio. Profile 1 has host coverage only. The complete 1.0.0-rc.2 workflow has no physical radio test result yet.
+The only hardware reference is one Volkswagen US PQ Technisat/Preh NAV unit running `MST2_US_VW_PQ_P0478T`, HMI `H29.319.93`, `skin1`. The earlier R4 boot and profile 2 dots installation were reported successful on that radio. Profile 1 has host coverage only. The complete 1.0.0-rc.3 workflow has no physical radio test result yet.
 
 | CN dots profile | Original configurationmanager.res | Installed | Simulated dots recovery |
 |---|---|---|---|
@@ -22,6 +22,10 @@ Tests used host ksh with redirected paths, simulated remounts and sync, and loca
 
 Before tagging a stable version, test all three profiles on compatible hardware. Record the diagnostic result before install, after two cold boots without the SD, and after restore. Check phone handoff, route cancellation, media metadata, factory navigation, radio fallback and dots transitions. Validate emergency recovery on a recoverable bench unit. Keep device-specific data out of the repo.
 
+## Conflict detection and automatic restart
+
+Synthetic NAV and PLUS checks cover changed Android Auto and CarPlay libraries, modified SAL service startup, known patch names in active and backup scripts, and comments. The host tests replace the Toolbox reboot helper with a counter. A clean verified install should request exactly one restart. Nonzero exits, missing confirmation, warnings, stderr, failed sync, missing reboot helper, Diagnostics and Restore must never request one. The physical restart and Green Menu rendering remain untested.
+
 ## Diagnostics v2
 
 The combined installer tests used both firmware trees from the same update. PLUS checks the actual MIBHMI.jxe fingerprint `9e2bce8ea0fd7c02`. The six distinguishing runtime files select the variant before the HMI and resource checks. Known conflicting trains stop selection. If the train is unreadable, fingerprint checks still apply. Verify the train manually in Service Mode.
@@ -33,4 +37,5 @@ Run the host-only logging tests on macOS with the following command from the rep
 ```sh
 sandbox-exec -p '(version 1)(allow default)(deny network*)' python3 tests/diagnostics.py
 sandbox-exec -p '(version 1)(allow default)(deny network*)' python3 tests/selection.py
+sandbox-exec -p '(version 1)(allow default)(deny network*)' python3 tests/conflicts.py
 ```

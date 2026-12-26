@@ -32,6 +32,36 @@ with tempfile.TemporaryDirectory() as temp:
     assert "worker" not in run("install", 1)
     assert "worker restore" in run("restore", 7)
 
+    (here / "PQ-Patches-Logs").unlink()
+    helper = here / "util_reboot.sh"
+    calls = here / "requests"
+    helper.write_text("echo request >> requests\n")
+    success = "echo PQ Patches installed permanently. Verified NAV\n"
+    for bad in ("echo generic", "echo WARNING\n" + success, "echo unknown >&2\n" + success,
+                success + "exit 1", "echo rolled back\n" + success, success + "echo more"):
+        (here / "pq_main.sh").write_text(bad)
+        run("install", 1)
+        assert not calls.exists()
+    (here / "pq_main.sh").write_text(success)
+    for action in ("restore", "diagnose"):
+        run(action, 0)
+        assert not calls.exists()
+    common = here / "mcn_common.sh"
+    stub = common.read_text()
+    for fail_at in (2, 3):
+        common.write_text(stub + "n=0\nsync() { n=$((n+1)); [ $n != " + str(fail_at) + " ]; }\n")
+        run("install", 1)
+        assert not calls.exists()
+    common.write_text(stub)
+    helper.rename(here / "disabled")
+    run("install", 1)
+    assert not calls.exists()
+    (here / "disabled").rename(helper)
+    for n, variant in enumerate(("NAV", "PLUS"), 1):
+        (here / "pq_main.sh").write_text(success.replace("NAV", variant))
+        run("install", 0)
+        assert calls.read_text().splitlines() == ["request"] * n
+
     (here / "history").write_text(
         "123 sal: off after repeated crashes, strikes 3\n"
         "124 dots: restored originals\n125 unrelated: private\n")
@@ -42,4 +72,4 @@ with tempfile.TemporaryDirectory() as temp:
     out = subprocess.check_output(["/bin/ksh", "history-test"], cwd=here, text=True)
     assert "boot-loops=2" in out and "strikes 3" in out and "private" not in out
     assert out.index("120 hmi") < out.index("124 dots")
-print("PASS: unique logs, exit status, unwritable log directory, history and counters")
+print("PASS: unique logs, exit status, unwritable log directory, history, counters and install-only reboot gate")
