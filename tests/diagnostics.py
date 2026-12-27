@@ -8,7 +8,8 @@ with socket.socket() as check:
     if check.connect_ex(("127.0.0.1", 9)) != 1:
         raise SystemExit("Run in a network-denied sandbox (see VALIDATION.md).")
 
-scripts = Path(__file__).resolve().parents[1] / "SD/custom/greenmenu/scripts"
+import sys
+scripts = Path(__file__).resolve().parents[1] / ("Regions/combined/scripts" if "--joint" in sys.argv else "SD/custom/greenmenu/scripts")
 with tempfile.TemporaryDirectory() as temp:
     here = Path(temp)
     (here / "mcn_common.sh").write_text("mcn_card() { echo .; }\nsync() { :; }\n")
@@ -46,6 +47,11 @@ with tempfile.TemporaryDirectory() as temp:
     for action in ("restore", "diagnose"):
         run(action, 0)
         assert not calls.exists()
+    if '--joint' in sys.argv:
+        (here / "pq_main.sh").write_text('echo "Recovery scheduled" >&3\nexit 2\n')
+        output = run("restore", 2)
+        assert "Recovery scheduled" in output and "Uninstall again" in output and not calls.exists()
+        (here / "pq_main.sh").write_text(success)
     common = here / "mcn_common.sh"
     stub = common.read_text()
     for fail_at in (2, 3):

@@ -1,0 +1,6 @@
+set -e
+mkdir "$1"; cd "$1"
+for n in EU-nav CN-nav EU-plus; do bash ../go "$n" >"$n.log" 2>&1 & done
+wait
+for n in EU-nav CN-nav EU-plus; do tail -8 "$n/console.txt";done
+cd ..; python3 verify.py "$1"

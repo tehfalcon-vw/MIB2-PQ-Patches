@@ -1,0 +1,116 @@
+{
+  "CN-nav/receiver.so": [
+    "CN-nav/stock/tsd/lib/sal/gal/libext.google.gal.receiver.so",
+    "391689b4ac05912b0c7530fc8a202cf743c52c4525bdf4fef54e0d63bc5ac41c",
+    "76ea7b7eea0be2e95ad1a3cc8ba365fdb40ffa55d388539c94a016c9d85a47ec",
+    "f08f43e97c018f57022c87a17c4b76c1dc2b5afd9d65d8f6d7742d9d0fdab0b8"
+  ],
+  "EU-nav/receiver.so": [
+    "EU-nav/stock/tsd/lib/sal/gal/libext.google.gal.receiver.so",
+    "b4fae78e25ebe8db87e972cfb9be1103df822f4441f2f5ff8e97a5fa5ca3a92c",
+    "7405f98d752143d9b8453eb2370e5f43c445ea0109a8d2be73f73077c95dab6e",
+    "89a0328562c3801d8efdded06e9e15ddc4f7e9e958083de06f516efab11e314f"
+  ],
+  "EU-nav/PQDots/images.mcf": [
+    "EU-nav/stock/tsd/hmi/Resources/skin1/images.mcf",
+    "4609dced350619aef37bfc67c8767936920b07b1d4a3c1b083a3638be17b5cd8",
+    "eb78cd7f383701feb86192f7dd0594481fada2df1b99a9cac9579c484fe0e990",
+    "59e94166168ca63e8d03105af1d39ee5124508d714de0cf7aa395f8aad4c2e34"
+  ],
+  "EU-nav/PQDots/images.res": [
+    "EU-nav/stock/tsd/hmi/Resources/skin1/images.res",
+    "ac502a6a16686cd962143bdccc2a594140ff0abab68a553612f4e3ea9b5f710c",
+    "29d96144f5ab6f2913946c9134225e690714cefd7c8a77a3ffa218c91bd13d26",
+    "610dd32089674d08140f47bad32bb6feda82bd00207b7b3b6f81de5793d6fe12"
+  ],
+  "EU-nav/PQDots/skinanim.res": [
+    "EU-nav/stock/tsd/hmi/Resources/skin1/view/skinanim.res",
+    "fd26a701dff55a78692d398cd1186a33ce4c3d890c3ae776a90b7a4ad179e037",
+    "48819bbb70c62126f726492e9fae47b0a39cf0fc5d16954ca5c8ae14075500c2",
+    "0883563854facc3113a1c4214b103f504c0380089a80c22b4aead264b02e1aab"
+  ],
+  "EU-nav/PQDots/stock.zip": [
+    "EU-nav/stock/tsd/hmi/Resources/skin1/viewhandler.zip",
+    "6380708bf1b50a99d0e83ab6aa5d72c8a75e19230194b2a7211c3fc6eaac3ef2",
+    "ddd1779b42fe1d198503e3ef23909bf1793ebb134a2c9c86642af4697d84ee05",
+    "441ac035a7d2eb7a72028981d7f7b452e33bee059e8c9c768c54318c7af23d49"
+  ],
+  "EU-nav/PQDots/configuration.res": [
+    "EU-nav/stock/tsd/hmi/HMI/res/configurationmanager.res",
+    "5af9fa077b1b5f1c301e0b50408bee14fe8a82c82ab8695db9f4c4fc78d33823",
+    "cb021927c7dea2b6cb3de91c395359b3b607ca681f77aaf68c7df5ec83b082fc",
+    "36cc28b5b26dd57bb420cca05fd61b46d1628bd00620484e29a9b3108e359afd"
+  ],
+  "EU-plus/receiver.so": [
+    "EU-plus/stock/tsd/lib/sal/gal/libext.google.gal.receiver.so",
+    "5f1f702da404fab028213a0fbf701e8a376da226002bb4ed2b952f51b1fdc196",
+    "767b95275fe33ed8d384956d35fa982f79fc3dd693df9d5ad19dfe7fb94ae8f9",
+    "f68a5f6729e4fac350655dc86053cc5419de7baad3d318285d8befd67ba24455"
+  ],
+  "EU-plus/PQDots/images.mcf": [
+    "EU-plus/stock/tsd/hmi/Resources/skin1/images.mcf",
+    "59441f5e649567c064126e0b43ab9ceef23606fa2948ca0fa536cf4deff89d01",
+    "2171d6d7266ac748c074546d8867d1250f00f6d7ad1b24bef50002180a090b37",
+    "50568b3c1e6ecc649dfea3331e928faccf8c7ef7b60e7b6827e3500ed7bb8b10"
+  ],
+  "EU-plus/PQDots/images.res": [
+    "EU-plus/stock/tsd/hmi/Resources/skin1/images.res",
+    "6ed154e3673faa8c7263cbf4f9f32373418270bcfb993f41f46259ceb3474dcb",
+    "7da35868c1c7fcf180f0c2fca6ad53c0192e96a0ad87209059ce89fb7c76f29a",
+    "c8e6d65ef137d88ccddde3818b1a16da2fcf3291b6df19a454cb59a9f66c54d6"
+  ],
+  "EU-plus/PQDots/skinanim.res": [
+    "EU-plus/stock/tsd/hmi/Resources/skin1/view/skinanim.res",
+    "2b4de10fdce38b55a78f8c3c23e38f2617a109d023cc048ad810a49b48870645",
+    "74e4ace1b6593ee179f08afd8e10e0fe12db75186be47780e5673cd6d54a1d7f",
+    "e37b68609d4bba2ba3fd168840aa0aa3ff74891e8e6ca27c37dd0857bae26625"
+  ],
+  "EU-plus/PQDots/stock.zip": [
+    "EU-plus/stock/tsd/hmi/Resources/skin1/viewhandler.zip",
+    "1a060464f54c2150bd2d05db2ff0aa8c621be3da7d3decd4b1a486a5b4e43d65",
+    "f7d41dbb3ad6d3db0fde82940c0cf641dcec5e829d297205c7ebb607c9a08a6b",
+    "fba9c4916bdc56dbe322caf5c857fdf0d73c862f637d5cb233716aa1c279616e"
+  ],
+  "EU-plus/PQDots/configuration.res": [
+    "EU-plus/stock/tsd/hmi/HMI/res/configurationmanager.res",
+    "80928930d15645756c77f4ed07ff11e3e9b19f4b3ada20f96ec354c70d18cecc",
+    "cb8a25381e80b2dfdd21e75afe19ace5430234d7da737f09d86e4c7fadc62360",
+    "3b11799223d065bc3e800f4d8cb08fcc53836115bd979bff274f1bf35dfbe1db"
+  ],
+  "RoA-plus/receiver.so": [
+    "RoA-plus/stock/tsd/lib/sal/gal/libext.google.gal.receiver.so",
+    "646acb15f3f5bb5fa076c361c29b014fc548325a73ff58e2eda3dfaab6ba17d7",
+    "797066346029c946c6b2638d8757fb0084d5e60d32babe8b1dd5305971a60319",
+    "fa545011397905735563ef4a9701beb528fc2b3f21fb834b94185ba2596b9fbc"
+  ],
+  "RoA-plus/PQDots/images.mcf": [
+    "RoA-plus/stock/tsd/hmi/Resources/skin1/images.mcf",
+    "92574cf4c46d0bb6d3fac0aec0085239b87e65474299b5c5b6c73499e62875fd",
+    "c6d8e6d9fae34af0d9e48a9f86613232cbc08071b1b2a643a650cd9188aaffc6",
+    "732deddfa914ad7997f3995fb087c9906267904f3ffd3e9bd91ba5cd57e84aa8"
+  ],
+  "RoA-plus/PQDots/images.res": [
+    "RoA-plus/stock/tsd/hmi/Resources/skin1/images.res",
+    "75793d50e4df8879b5e7dad7b22cc48bb32affce53c2980bb0321cb80f696b9e",
+    "848dc4b257a2edffe0db54cb08610572cc1b8989b74463807d40e68ba2265f7d",
+    "609ada14e402321bb213f412a5ac47cc255265e00fec9044ed18736933336e72"
+  ],
+  "RoA-plus/PQDots/skinanim.res": [
+    "RoA-plus/stock/tsd/hmi/Resources/skin1/view/skinanim.res",
+    "51391e6863eb69409e2e8f2978be32cf1848e81539946156e1ed0a370abb5456",
+    "5892ac90a6344b9a94094905779f3cac54e6660cc919a65927b80cdb105ae0b1",
+    "76996235e78128a738a8dfca4f8b5d1330dd465d30c932a2c30eee95d17980c2"
+  ],
+  "RoA-plus/PQDots/stock.zip": [
+    "RoA-plus/stock/tsd/hmi/Resources/skin1/viewhandler.zip",
+    "3104f82fc937456009df404b95177f29e639a451ee33c0461c8b32e04c3ab703",
+    "63ade9033be3119ac2c85725992e6bda01d20209eaf3b8224425a72006698c79",
+    "c97efd042f1262b75d94eaf41c9d46be346b3c3788797c9cfa8a6eb5fa1d5b38"
+  ],
+  "RoA-plus/PQDots/configuration.res": [
+    "RoA-plus/stock/tsd/hmi/HMI/res/configurationmanager.res",
+    "0564600b0f8aabc695c9a7c3903436b65140cea54a994bc534876fe39f050c4b",
+    "d3dda84eb03b9738d118eb2be78e246106900493c0ae07819ad60815134a8058",
+    "0564600b0f8aabc695c9a7c3903436b65140cea54a994bc534876fe39f050c4b"
+  ]
+}

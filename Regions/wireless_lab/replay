@@ -1,0 +1,11 @@
+#!/bin/bash
+set -eu
+if [ "$#" = 0 ]; then
+    exec sandbox-exec -p '(version 1)(allow default)(deny network*)' /bin/bash "$0" isolated
+fi
+python3 -c 'import socket,sys;sys.exit(0 if all(socket.socket().connect_ex((ip,9))==1 for ip in ("127.0.0.1","192.0.2.1")) else 1)'
+source ../wb/env
+python3 compose.py
+python3 stage.py
+bash compile
+bash batch evidence

@@ -1,0 +1,32 @@
+###########################################################################################
+#
+# mst2-cluster-nav - phone navigation on the instrument cluster
+# Copyright (c) 2026 Anton Perk. CC BY-NC-SA 4.0
+#
+# Main -> MIB STD2 Toolbox Main -> Customization -> PQ_Patches
+#
+###########################################################################################
+screen PQ_Patches Customization
+
+
+keyValue
+    value   String sys 0x00000000 0
+    label   "PQ Patches preview | US EU CN 0478T / RoA 0475T"
+    poll    0
+
+keyValue
+    value   String sys 0x00000000 0
+    label   "Experimental. Wired only. NavSD cluster required."
+    poll    0
+
+script
+    value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/pq_diagnose.sh"
+    label   "Diagnostics v2 - NAV and PLUS report to SD"
+
+script
+    value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/pq_install.sh"
+    label   "Install PQ Patches permanently (reboots on success)"
+
+script
+    value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/pq_restore.sh"
+    label   "Restore originals and remove PQ Patches"

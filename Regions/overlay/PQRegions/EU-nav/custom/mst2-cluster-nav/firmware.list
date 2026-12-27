@@ -1,0 +1,11 @@
+# MST2_EU_VW_PQ_P0478T EU-nav experimental
+/tsd/lib/common/libtsd.common.so 09b4c50794110c00
+/tsd/lib/connectivitycommon/libtsd.connectivity.common.so 87923d0754380200
+/tsd/bin/sal/tsd.mibstd2.sal.main f0e5d7f1dcad4600
+/tsd/lib/sal/carplay/libext.apple.carplay.airplay.so f4f2ff9aec310300
+/tsd/lib/sal/carplay/libext.apple.carplay.support.so 1efc3a64046d0a00
+/tsd/lib/sal/gal/libext.google.gal.receiver.so e84a3d8e98361600
+/usr/lib/libiap2client.so.1 db13f7e02b580000
+/usr/sbin/mm-ipod ace1ba805d9e0000
+/lib/dll/ipod-drvr-iap2.so 61aac55e1ec40b00
+/tsd/hmi/ifs/MIBHMI.jxe 2559717f28098402

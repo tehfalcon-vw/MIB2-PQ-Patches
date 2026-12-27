@@ -1,0 +1,17 @@
+#!/bin/bash
+set -eu
+case "$1" in EU-nav|CN-nav|EU-plus) ;; *) exit 2 ;; esac
+if [ "$#" = 1 ]; then
+  exec sandbox-exec -p '(version 1)(allow default)(deny network*)' /bin/bash "$0" "$1" isolated
+fi
+python3 -c 'import socket,sys;sys.exit(0 if all(socket.socket().connect_ex((ip,9))==1 for ip in ("127.0.0.1","192.0.2.1")) else 1)'
+test -d "$B/r4test/sd/cpu/onlineservices/1/default/tsd/etc/persistence/esd"
+test ! -e "$PWD/$1-work"
+export PROBE="$(cd "$(dirname "$0")" && pwd)/probe.py"
+export D=$PWD/$1-work
+mkdir -p "$D/technisat" "$D/delphi-boots"
+export MIBLAB_TS_GL=1 MIBLAB_LIVE=1 MIBLAB_DESKTOP_WORK="$D" TMPDIR="$D" PYTHONDONTWRITEBYTECODE=1
+export TROOT=$PWD
+cd "$HOME/Applications/MIBLab PQ.app/Contents/Resources"
+export MIBLAB_PREBUILT="$PWD/Prebuilt" MIBLAB_ANGLE="$PWD/Angle" PYTHONPATH="$PWD/Backend"
+python3 -u "$PROBE" "$1"

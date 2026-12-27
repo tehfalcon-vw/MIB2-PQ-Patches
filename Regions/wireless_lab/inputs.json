@@ -1,0 +1,32 @@
+{
+  "EU-nav": {
+    "config/cpu.conf": "2e3c3b533ce42ec80b988d46ba7933c3ee790e34ad4bf0202b5839b696a0648e",
+    "config/pf.conf": "8f9e4e5bc1dfb74ff242e85e91fdf94e49018ccd21b63db6b7bd775f9022e75d",
+    "config/pf_wlan.conf": "f2faf919cf53279cd27b6642291b5cd3f8dd597e1f5efcfc443a4517e67a5c4c",
+    "config/startup": "ca70b7a99ab58a51312415222fa81851f617e24af803deed696e5e2005e20841",
+    "firmware/sal/tsd.mibstd2.sal.main": "e3d35220a7a5dc9562be09722fdf3384ef2cf08f64c9f5c454d87c33b718db99",
+    "firmware/wirelessadapter/tsd.mibstd2.system.wirelessadapter.main": "7e1893e0bdd87fbc25b419668db7cfc2facac9a95414cdc9ceafe88f75fa5ba9",
+    "runtime/gal.so": "b4fae78e25ebe8db87e972cfb9be1103df822f4441f2f5ff8e97a5fa5ca3a92c",
+    "runtime/libc.so.3": "8cd95332b271b4d35e32c3a6a05692dd1121b2af569fbe8529f5af43dea5cd9c"
+  },
+  "CN-nav": {
+    "config/cpu.conf": "e8a24ead7408aa4d53fbe0a32ed18f571e4c95d7f073652cbd2b0388cafe7365",
+    "config/pf.conf": "8f9e4e5bc1dfb74ff242e85e91fdf94e49018ccd21b63db6b7bd775f9022e75d",
+    "config/pf_wlan.conf": "f2faf919cf53279cd27b6642291b5cd3f8dd597e1f5efcfc443a4517e67a5c4c",
+    "config/startup": "17a0ca90e9653351c5ea7c09f05a302fb26f1da497deaae609166eb6b8a802e2",
+    "firmware/sal/tsd.mibstd2.sal.main": "e6f91d7761a47d21cd29fc0bbb1eec888a96e50f59636a598583842ef345caa6",
+    "firmware/wirelessadapter/tsd.mibstd2.system.wirelessadapter.main": "f5df35a2fd549031db8dd4871357eae26706ffa6aab328dd2c48b92895c273fe",
+    "runtime/gal.so": "391689b4ac05912b0c7530fc8a202cf743c52c4525bdf4fef54e0d63bc5ac41c",
+    "runtime/libc.so.3": "8cd95332b271b4d35e32c3a6a05692dd1121b2af569fbe8529f5af43dea5cd9c"
+  },
+  "EU-plus": {
+    "config/cpu.conf": "a1987585da06e27ba34a186634e23055fdf4cbfca07319b16676cb18417fa724",
+    "config/pf.conf": "8f9e4e5bc1dfb74ff242e85e91fdf94e49018ccd21b63db6b7bd775f9022e75d",
+    "config/pf_wlan.conf": "f2faf919cf53279cd27b6642291b5cd3f8dd597e1f5efcfc443a4517e67a5c4c",
+    "config/startup": "669231b0b0ea54b3b559d3354124ad8630f99845b6496ce5fa9dfd27929f5fe5",
+    "firmware/sal/tsd.mibstd2.sal.main": "48cbba672ced0dcc7146722f4512c01d2fb7230ad29e72abfda96c1bfdbf7f0a",
+    "firmware/wirelessadapter/tsd.mibstd2.system.wirelessadapter.main": "a070fc918ce1bbbee06e2a7f0f7d311a334195b5611cc6492e56583cccb4ae5e",
+    "runtime/gal.so": "5f1f702da404fab028213a0fbf701e8a376da226002bb4ed2b952f51b1fdc196",
+    "runtime/libc.so.3": "8cd95332b271b4d35e32c3a6a05692dd1121b2af569fbe8529f5af43dea5cd9c"
+  }
+}

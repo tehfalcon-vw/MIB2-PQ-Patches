@@ -1,0 +1,60 @@
+set -e
+cd /mnt/persist
+mkdir -p var/wireless-aa/releases var/wireless-aa/run
+base=/tsd/var/wireless-aa
+id=$(cat /releaseid)
+dir=$base/releases/$id
+cp -R /testpackage "$dir"
+chmod 755 "$dir"/*
+echo "$id" > "$base/current"
+echo normal > "$base/mode"
+mkdir -p system media/mp001 var/mst2-cluster-nav
+pq=/tsd/var/mst2-cluster-nav
+cp "$dir/pq.expected" system/cpu.conf
+cp "$dir/pq.owner" "$pq/pq-owner"
+select_cfg() {
+  CFG=/tsd/etc/system/cpu.conf
+  . /selection
+  echo "$CFG"
+}
+blocked() {
+  [ "$(select_cfg)" = /tsd/etc/system/cpu.conf ] && [ ! -e "$base/run/sal.permit" ] && [ ! -e "$base/run/wa.permit" ] || exit 51
+  echo WB-BLOCKED-$1
+}
+blocked disabled
+touch "$pq/enabled"
+touch "$pq/installing"; blocked installing; rm "$pq/installing"
+touch "$pq/off-sal"; blocked off-sal; rm "$pq/off-sal"
+touch media/mp001/mst2-cluster-nav-disable; blocked emergency; rm media/mp001/mst2-cluster-nav-disable
+echo invalid > "$pq/pq-owner"; blocked owner; cp "$dir/pq.owner" "$pq/pq-owner"
+echo invalid >> system/cpu.conf; blocked config; cp "$dir/pq.expected" system/cpu.conf
+echo invalid > "$dir/pq.gal"; blocked gal; cp /testpackage/pq.gal "$dir/pq.gal"
+echo invalid > "$dir/pq.sal"; blocked sal; cp /testpackage/pq.sal "$dir/pq.sal"
+cfg=$(select_cfg)
+echo SELECTED-$cfg
+[ "$cfg" = "$dir/cpu.conf" ] || exit 20
+[ -f "$base/run/wa.permit" ] && [ -f "$base/run/sal.permit" ] || exit 21
+[ -z "$(/bin/sh "$dir/select.sh" "$id")" ] || exit 22
+echo WB-SELECT-OK
+export LD_LIBRARY_PATH=$(awk '/^service /{sal=$2=="iMX6.SAL"} sal&&$2=="LD_LIBRARY_PATH"{print $3}' "$cfg"):/lib:/usr/lib:/proc/boot
+echo "$LD_LIBRARY_PATH"
+echo WB-LOADER-TEST
+/probe
+echo WB-PRELOAD-TEST
+# Replace only the SAL executable in the guest with the ARM compatibility probe.
+cp /probe "$dir/sal.waa"
+chmod 755 "$dir/sal.waa"
+LD_PRELOAD=$(awk '/^service /{sal=$2=="iMX6.SAL"} sal&&$2=="LD_PRELOAD"{print $3}' "$cfg") /bin/sh "$dir/run.sh" sal
+[ ! -e "$base/run/sal.permit" ] || exit 55
+echo WB-WRAPPER-OK
+# Simulate a separate restore boot in the disposable guest.
+rm -f /dev/shmem/wireless-aa.boot "$pq/enabled"
+token=0123456789abcdef0123456789abcdef
+echo "restore:$token" > "$base/mode"
+echo "$token" > "$base/run/restore-token"
+touch "$base/run/restore-result"
+[ "$(select_cfg)" = "$dir/recovery.conf" ] || exit 52
+[ ! -e "$base/run/sal.permit" ] && [ "$(cat "$base/run/wa.permit")" = "restore:$token" ] || exit 53
+if grep -q mst2-cluster-nav "$dir/recovery.conf"; then exit 54; fi
+echo WB-RECOVERY-OK
+echo WB-DONE

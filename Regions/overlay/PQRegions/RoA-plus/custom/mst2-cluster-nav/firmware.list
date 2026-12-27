@@ -1,0 +1,11 @@
+# MST2_RoA_VW_PQ_P0475T RoA-plus experimental
+/tsd/lib/common/libtsd.common.so 3863586f7c100c00
+/tsd/lib/connectivitycommon/libtsd.connectivity.common.so 25a6152c5c380200
+/tsd/bin/sal/tsd.mibstd2.sal.main 10aba801bc1b4700
+/tsd/lib/sal/carplay/libext.apple.carplay.airplay.so 80f3c25aec310300
+/tsd/lib/sal/carplay/libext.apple.carplay.support.so a16f3c79346d0a00
+/tsd/lib/sal/gal/libext.google.gal.receiver.so 4a1bbadb08371600
+/usr/lib/libiap2client.so.1 db13f7e02b580000
+/usr/sbin/mm-ipod ace1ba805d9e0000
+/lib/dll/ipod-drvr-iap2.so 61aac55e1ec40b00
+/tsd/hmi/ifs/MIBHMI.jxe 91abbd371bc37202

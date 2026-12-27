@@ -1,0 +1,17 @@
+# MST2_CN_VW_PQ_P0478T CN-nav experimental
+/tsd/lib/common/libtsd.common.so 2b231c7e9c110c00
+/tsd/lib/connectivitycommon/libtsd.connectivity.common.so 91ccad3554380200
+/tsd/bin/sal/tsd.mibstd2.sal.main 4e0d0af20c184700
+/tsd/lib/sal/carplay/libext.apple.carplay.airplay.so caeae35bec310300
+/tsd/lib/sal/carplay/libext.apple.carplay.support.so 7c0c9991046d0a00
+/tsd/lib/sal/gal/libext.google.gal.receiver.so 9a2f84fbe8361600
+/usr/lib/libiap2client.so.1 db13f7e02b580000
+/usr/sbin/mm-ipod ace1ba805d9e0000
+/lib/dll/ipod-drvr-iap2.so 61aac55e1ec40b00
+/tsd/hmi/ifs/MIBHMI.jxe 2c28852780828402
+/tsd/hmi/Resources/skin0/imageidmap.res 84d4cd720ee10100
+/tsd/hmi/HMI/res/configurationmanager.res ce65ae8244300100
+/tsd/hmi/Resources/skin1/images.mcf 301468bbac05d700
+/tsd/hmi/Resources/skin1/images.res 628ddd22b88a0300
+/tsd/hmi/Resources/skin1/view/skinanim.res e3b9853628160500
+/tsd/hmi/Resources/skin1/viewhandler.zip 91ebd52ea343b100

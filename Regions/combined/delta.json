@@ -1,0 +1,110 @@
+{
+  "CN-nav/cpu.conf": [
+    "config/cpu.conf",
+    "347053210318e101447b68360e058ba423ae6cf72134d0eaed549c65c9138c67"
+  ],
+  "CN-nav/recovery.conf": [
+    "config/cpu.conf",
+    "9a4ae3d0d822629d04e98a0fcd9ee6307bbf1c9aee0f8e8f96656a4a20e0d953"
+  ],
+  "CN-nav/pq.expected": [
+    "config/cpu.conf",
+    "ac74f749f462c6b5b7e1b4521494eeccaa2fe655de827c8908354d8500c4fc1c"
+  ],
+  "CN-nav/startup": [
+    "config/startup",
+    "0bc1caa9c1a2919a2f9880cf1e53ebf28c94ab1f0cea622f7a0f51df7b97dc30"
+  ],
+  "CN-nav/pf.conf": [
+    "config/pf.conf",
+    "1409bb3f66614527ed970ad9af7c04b24add6519e98baf068b9d048ecfc43979"
+  ],
+  "CN-nav/pf_wlan.conf": [
+    "config/pf_wlan.conf",
+    "392c8d68615518fa74f70be3b77f2e88c253e2ac203552106f46e86a4948854d"
+  ],
+  "CN-nav/wirelessadapter.waa": [
+    "firmware/wirelessadapter/tsd.mibstd2.system.wirelessadapter.main",
+    "4e6cac1ac9697b4e13ce5123f6df0dea51ac747b68aeaa1ee0246a4f81a9aff1"
+  ],
+  "CN-nav/wirelessadapter.restore": [
+    "firmware/wirelessadapter/tsd.mibstd2.system.wirelessadapter.main",
+    "7795720d675105c0705341dfe4d617e5a2b12837c6cf9f5298f0cfdd7bbf98ef"
+  ],
+  "CN-nav/sal.waa": [
+    "firmware/sal/tsd.mibstd2.sal.main",
+    "67713573633763e3f243029bf335282f1e8a8170ea85caef89677d6e3fef15e0"
+  ],
+  "EU-plus/cpu.conf": [
+    "config/cpu.conf",
+    "e29dcc751e6b152618b238af49a6f4f80e07d94d63376267f21c98dc5b33a11b"
+  ],
+  "EU-plus/recovery.conf": [
+    "config/cpu.conf",
+    "d814e9a11c5064dadc549b69f59251a623ddc5823df94707ad6c3cbec36b53f7"
+  ],
+  "EU-plus/pq.expected": [
+    "config/cpu.conf",
+    "e884ce3a2ed67eb43e9c0bdb386f5b6602cc0bb543a8e76b0fab2de6cdae5345"
+  ],
+  "EU-plus/startup": [
+    "config/startup",
+    "969dca9e7dc001ce332b29ed65d5aca6805ff906cdd4ae30a85e449d4755aac2"
+  ],
+  "EU-plus/pf.conf": [
+    "config/pf.conf",
+    "1409bb3f66614527ed970ad9af7c04b24add6519e98baf068b9d048ecfc43979"
+  ],
+  "EU-plus/pf_wlan.conf": [
+    "config/pf_wlan.conf",
+    "392c8d68615518fa74f70be3b77f2e88c253e2ac203552106f46e86a4948854d"
+  ],
+  "EU-plus/wirelessadapter.waa": [
+    "firmware/wirelessadapter/tsd.mibstd2.system.wirelessadapter.main",
+    "39b1f9aac90096e2c483dbe3c015417d3112ad3ec1421934777e4830fc3f4958"
+  ],
+  "EU-plus/wirelessadapter.restore": [
+    "firmware/wirelessadapter/tsd.mibstd2.system.wirelessadapter.main",
+    "7d472c3ab6613cde18c356374931a6ff7c129283732dc3f00d0a8790cef26c6d"
+  ],
+  "EU-plus/sal.waa": [
+    "firmware/sal/tsd.mibstd2.sal.main",
+    "8115d8f31b07bb65ab8eaa8586290efc2062f0e4bc70059cb661ff535b3fdece"
+  ],
+  "EU-nav/cpu.conf": [
+    "config/cpu.conf",
+    "d48618b3d3c79a73815f60b34735a17cb9eca03f0ce06406f2db7e5971a012fb"
+  ],
+  "EU-nav/recovery.conf": [
+    "config/cpu.conf",
+    "d3d0ddbb95b709e30672ab05fec376327b916c178865275980e7f935725b40b0"
+  ],
+  "EU-nav/pq.expected": [
+    "config/cpu.conf",
+    "0857b8787897313970683a6ec2e032333a5d15eca2d8731952056c9afa91dc69"
+  ],
+  "EU-nav/startup": [
+    "config/startup",
+    "94c69068cde338d2d58b870971cb2347f6619025afd366b107119608c6479731"
+  ],
+  "EU-nav/pf.conf": [
+    "config/pf.conf",
+    "1409bb3f66614527ed970ad9af7c04b24add6519e98baf068b9d048ecfc43979"
+  ],
+  "EU-nav/pf_wlan.conf": [
+    "config/pf_wlan.conf",
+    "392c8d68615518fa74f70be3b77f2e88c253e2ac203552106f46e86a4948854d"
+  ],
+  "EU-nav/wirelessadapter.waa": [
+    "firmware/wirelessadapter/tsd.mibstd2.system.wirelessadapter.main",
+    "f07e63fa6304e40e9dff12a10542f69945818998d3804eaca57af774676951ed"
+  ],
+  "EU-nav/wirelessadapter.restore": [
+    "firmware/wirelessadapter/tsd.mibstd2.system.wirelessadapter.main",
+    "b12892e2d0cb595fe88cf1478cc6c0b96cc5983ae877b646dc4703759aff3863"
+  ],
+  "EU-nav/sal.waa": [
+    "firmware/sal/tsd.mibstd2.sal.main",
+    "df0859285e62be44981c4f2d8dfc92b9d6473789b99e3e7be9ccf550801b3665"
+  ]
+}

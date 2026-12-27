@@ -1,0 +1,9 @@
+set -e
+clang -target armv7-none-eabi -fPIC -ffreestanding -c stubs.c -o stubs.o
+"$B/link" -shared --hash-style=sysv -soname libc.so.3 stubs.o -o stub.so
+for k in EU-nav CN-nav EU-plus; do
+ case $k in EU-nav) offset=0x7315c;; EU-plus) offset=0x73164;; CN-nav) offset=0x80d68;; esac
+ word=$(od -An -tx4 -j $((offset)) -N4 "$k/inputs/runtime/gal.so"|tr -d " ")
+ clang -target armv7-none-eabi -marm -mcpu=cortex-a9 -mfloat-abi=soft -ffreestanding -fno-stack-protector -nostdlib -O2 -I"$k/build" -Ibinding/native/runtime -DPQ_PROTOCOL=$offset -DPQ_WORD=0x$word -c guard.c -o "$k/guard.o"
+ "$B/link" -m armelf -e _start --hash-style=sysv -z max-page-size=4096 --image-base=0x08048000 --dynamic-linker=/usr/lib/ldqnx.so.2 -o "$k/probe" "$k/guard.o" --no-as-needed "$k/inputs/runtime/gal.so" stub.so
+done

@@ -1,0 +1,328 @@
+# >>> mst2-cluster-nav (RoA-plus experimental)
+# Guard, run on every HMI start. Each check can only make this HMI start without the mod; none
+# stops the script. Tools by absolute path (IFS /bin, system /usr/bin): no PATH is assumed.
+MCN=/tsd/var/mst2-cluster-nav
+MCN_CPU=/tsd/etc/system/cpu.conf
+MCN_OFF=
+# What turned the mod off or counted against it, kept across boots for GEM Status and Save
+# diagnostics ("<seconds since 1970> <part>: <text>"; the native guards add theirs). The mod's
+# own log is in RAM and gone after a reset, which is exactly when the reason matters.
+MCN_H=$MCN/history
+MCN_NOW=$(/bin/date -t)
+case "$MCN_NOW" in
+  ''|*[!0-9]*) MCN_NOW= ;;
+esac
+# Our libraries leave cpu.conf: the one way out of a crash in them, which resets the whole unit
+# (DisplayManager and SAL are "restart global"), whatever the mod's state, since cpu.conf preloads
+# them on every boot. The new cpu.conf keeps the old one's mode, must equal the old one with our
+# entries removed, and reaches the disk before the partition goes back to read-only. Install puts
+# them back. $1: why.
+# Remove bundle 58 on emergency unload only.
+MCN_REG=/tsd/hmi/HMI/config/bundles.properties
+mcn_registered() {
+  [ -s "$MCN_REG" ] && /usr/bin/grep -q '^Bundle.Activator.58 = mst2\.clusternav\.Activator$' "$MCN_REG"
+}
+mcn_unregister() (
+  f=$MCN_REG
+  tmp=$f.mcn58
+  check=/dev/shmem/mst2-cluster-nav-regcheck
+  [ -f "$f" ] && [ ! -L "$f" ] && [ ! -L "$tmp" ] && [ ! -L "$check" ] || exit 1
+  trap '/bin/rm -f "$tmp" "$check"' 0
+  # Require a unique lateload entry. Re-applying our exact installer edits
+  # must recreate the current file byte for byte, including other settings.
+  [ "$(/usr/bin/grep -c '^Bundle\.Startup\.Lateload = ' "$f")" = 1 ] || exit 1
+  /usr/bin/grep -q '^Bundle\.Startup\.Lateload = .*[,]58$' "$f" || exit 1
+  /bin/cp -p "$f" "$tmp" &&
+    /usr/bin/sed -e '/^# >>> mst2-cluster-nav$/,/^# <<< mst2-cluster-nav$/d' \
+      -e '/^Bundle\.Startup\.Lateload = /s/,58$//' "$f" > "$tmp" &&
+    [ -s "$tmp" ] || exit 1
+  if /usr/bin/grep -q '^Bundle\..*\.58 *=' "$tmp"; then exit 1; fi
+  /usr/bin/sed 's/^\(Bundle\.Startup\.Lateload = .*\)$/\1,58/' "$tmp" > "$check" &&
+    echo '# >>> mst2-cluster-nav' >> "$check" &&
+    echo 'Bundle.Name.58 = ClusterNav' >> "$check" &&
+    echo 'Bundle.Activator.58 = mst2.clusternav.Activator' >> "$check" &&
+    echo '# <<< mst2-cluster-nav' >> "$check" &&
+    /usr/bin/cmp -s "$check" "$f" &&
+    /bin/mv -f "$tmp" "$f" || exit 1
+  exit 0
+)
+mcn_unpreload() {
+  if /bin/mount -t qnx6 -o remount,rw /dev/hd0t177 /; then
+    MCN_SED='s#/tsd/lib/mst2-cluster-nav:/tsd/lib/sal/gal#/tsd/lib/sal/gal#g
+\#^   envar LD_PRELOAD /tsd/[a-z]*/mst2-cluster-nav/[^:]*$#d
+s#:/tsd/[a-z]*/mst2-cluster-nav/[^: ]*##g'
+    /bin/cp -p $MCN_CPU $MCN_CPU.mcn && /usr/bin/sed -e "$MCN_SED" $MCN_CPU > $MCN_CPU.mcn &&
+      /usr/bin/sed -e "$MCN_SED" $MCN_CPU > /dev/shmem/mst2-cluster-nav-cpu.conf &&
+      /usr/bin/cmp -s $MCN_CPU.mcn /dev/shmem/mst2-cluster-nav-cpu.conf &&
+      [ -s $MCN_CPU.mcn ] && /bin/mv -f $MCN_CPU.mcn $MCN_CPU
+    /bin/rm -f $MCN_CPU.mcn /dev/shmem/mst2-cluster-nav-cpu.conf
+    if mcn_registered; then
+      if mcn_unregister; then
+        echo "$MCN_NOW hmi: removed ClusterNav bundle 58" >> "$MCN_H"
+      else
+        echo "$MCN_NOW hmi: could not safely remove ClusterNav registration" >> "$MCN_H"
+      fi
+    fi
+    /bin/sync
+    /bin/mount -t qnx6 -o remount,ro /dev/hd0t177 /
+  fi
+  /bin/rm -f $MCN/enabled $MCN/trial
+  if mcn_preloaded; then
+    MCN_R="$1: could not be removed from cpu.conf"
+  else
+    MCN_R="$1: removed from cpu.conf"
+    /bin/rm -f $MCN/boot-up $MCN/boot-loops
+  fi
+  echo "$MCN_R" > $MCN/off-reason
+  echo "$(/bin/date -t) hmi: $MCN_R, off" >> $MCN_H
+  # Off for the native hooks still running in this boot, from their next check (2 s).
+  /usr/bin/touch /dev/shmem/mst2-cluster-nav-off
+}
+mcn_preloaded() {
+  /usr/bin/grep -q '/tsd/[a-z]*/mst2-cluster-nav/' $MCN_CPU
+}
+# Boot-loop breaker, first so that it runs even if the unit goes down a moment later. Each boot
+# (not an HMI restart within one: the RAM mark) while cpu.conf preloads us leaves boot-up; the
+# watcher below removes it once this boot has stayed up MCN_UP_S, counted by sleep, not by the
+# clock. Found at a boot, the last one did not stay up: the fourth such boot in a row takes our
+# libraries out of cpu.conf. A last start more than MCN_LOOP_S ago by the clock (boot-up holds
+# its time) was a normal short drive, not a loop: the count starts again.
+MCN_UP_S=120
+MCN_LOOP_S=600
+MCN_UNLOAD=
+MCN_BOOT=
+if [ ! -e /dev/shmem/mst2-cluster-nav-booted ] && mcn_preloaded; then
+  MCN_BOOT=1
+  /usr/bin/touch /dev/shmem/mst2-cluster-nav-booted
+  if [ -e $MCN/boot-up ]; then
+    MCN_T=
+    read MCN_T < $MCN/boot-up
+    case "$MCN_T" in
+      ''|*[!0-9]*) MCN_T= ;;
+    esac
+    if [ -n "$MCN_T" -a -n "$MCN_NOW" ] && [ $((MCN_NOW - MCN_T)) -ge $MCN_LOOP_S ]; then
+      /bin/rm -f $MCN/boot-loops
+    else
+      MCN_N=0
+      [ -e $MCN/boot-loops ] && read MCN_N < $MCN/boot-loops
+      case "$MCN_N" in
+        ''|*[!0-9]*) MCN_N=0 ;;
+      esac
+      MCN_N=$((MCN_N + 1))
+      echo $MCN_N > $MCN/boot-loops
+      echo "$MCN_NOW hmi: boot $MCN_N in a row after one that did not stay up $MCN_UP_S s" >> $MCN_H
+      [ $MCN_N -ge 2 ] && MCN_UNLOAD="the unit restarted 3 times in a row within $MCN_UP_S s"
+    fi
+  else
+    /bin/rm -f $MCN/boot-loops
+  fi
+  echo "$MCN_NOW" > $MCN/boot-up
+  # On disk now: a reset that skips the stock shutdown (kernel fault, hang) must not lose the count.
+  /bin/sync
+fi
+# awk reads stdin only: the unit's GNU Awk 3.1.5 crashes on a file it cannot open, and a crashed
+# process resets the unit (mcn_common.sh).
+if [ -s $MCN_H ] && [ $(/usr/bin/awk 'END { print NR }' < $MCN_H) -gt 60 ]; then
+  /bin/mv -f $MCN_H $MCN_H.old
+fi
+# SD card kill switch: a card in the slot at power-on is mounted by now (mQbEMU); the watcher
+# below catches one put in later.
+for d in /media/mp00?; do
+  [ -e $d/mst2-cluster-nav-disable ] && MCN_UNLOAD="kill switch on $d"
+done
+# The HMI starts again on this boot, and the mod was in it but had not settled (1 min): the mod
+# may be the cause, so it stays off until it is enabled again in GEM.
+if [ -e /dev/shmem/mst2-cluster-nav-on -a ! -e /dev/shmem/mst2-cluster-nav-hmi-ok ]; then
+  MCN_OFF="the HMI restarted before the mod settled"
+  /bin/rm -f $MCN/enabled $MCN/trial
+  echo "$(/bin/date -t) hmi: $MCN_OFF: off" >> $MCN_H
+fi
+# The toolbox's "dual navigation" patch replaces stock HMI classes, and its restore copies an old
+# runHMI.sh over this block; Install refuses it, this catches it added later. Active only with its
+# jar present and a line outside this block (the block names the jar) that is not a comment.
+if [ -e /tsd/hmi/HMI/jar/NavActiveIgnore.jar ] &&
+    /usr/bin/sed '/^# >>> mst2-cluster-nav/,/^# <<< mst2-cluster-nav/d' /tsd/hmi/runHMI.sh |
+    /usr/bin/grep -v '^[ 	]*#' | /usr/bin/grep 'NavActiveIgnore.jar' > /dev/null; then
+  MCN_OFF="the toolbox dual navigation patch is active"
+fi
+# A library in LD_PRELOAD that cannot be loaded keeps SAL or DisplayManager from starting (the
+# unit then resets): if one is missing, empty or not an ARM shared library, take every one of
+# ours out of cpu.conf.
+for MCN_F in $(/usr/bin/sed -n 's#.*\(/tsd/[a-z]*/mst2-cluster-nav/[^: ]*\).*#\1#p' $MCN_CPU); do
+  case $(/usr/bin/od -A n -t x1 -N 20 $MCN_F 2>/dev/null |
+      /usr/bin/awk '{ for (i = 1; i <= NF; i++) s = s $i } END { print s }') in
+    7f454c460101????????????????????03002800) ;;
+    *) MCN_UNLOAD="$MCN_F missing, empty or not an ARM library" ;;
+  esac
+done
+# An interrupted installer must not leave preloads or the AA override active.
+if [ -e "$MCN/installing" ]; then MCN_UNLOAD="incomplete PQ Patches installation"; fi
+if /usr/bin/grep -q '/tsd/lib/mst2-cluster-nav:/tsd/lib/sal/gal' "$MCN_CPU" &&
+   [ ! -s /tsd/lib/mst2-cluster-nav/libext.google.gal.receiver.so ]; then
+  MCN_UNLOAD="missing AA receiver"
+fi
+if [ -n "$MCN_UNLOAD" ]; then
+  MCN_OFF="$MCN_UNLOAD"
+  # Retry interrupted cleanup even if the native hooks were removed first.
+  if mcn_preloaded || mcn_registered; then mcn_unpreload "$MCN_UNLOAD"; fi
+fi
+# PQ0478 dots recovery v1
+# Synchronous, before Java. Never load code or replacement files from removable media.
+if [ -d /tsd/hmi/Resources/.pq0478dots ]; then
+  for pqcard in /media/mp00?; do
+    [ -f "$pqcard/mst2-cluster-nav-disable" ] && [ -f "$pqcard/pq0478-dots-restore" ] || continue
+    MCN_OFF="dots emergency card"
+    if (
+      PATH=/bin:/usr/bin:/proc/boot
+      export PATH
+      R=/tsd/hmi/Resources
+      S=$R/skin1
+      C=/tsd/hmi/HMI/res/configurationmanager.res
+      D=$R/.pq0478dots
+      [ "$VERSION" = H29.319.76 ] && [ ! -L "$D" ] && [ ! -L "$S" ] &&
+        [ ! -L "$S/view" ] && [ ! -L "$R" ] && [ ! -L /tsd/hmi/HMI/res ] || exit 1
+      # Prefer POSIX cksum. Use the installer's gzip trailer method if unavailable.
+      fast=
+      case $(echo 123456789 | cksum 2>/dev/null) in
+        "1552147931 10"*) fast=yes ;;
+      esac
+      fingerprint() {
+        [ -f "$1" ] && [ ! -L "$1" ] || return 1
+        if [ "$fast" ]; then
+          pair=$(cksum < "$1") || return 1
+          set -- $pair
+          echo "$1-$2"
+        else
+          gzip -1 -c "$1" | tail -c 8 | od -A n -t x1 |
+            awk '{for(i=1;i<=NF;i++)s=s $i} END{print s}'
+        fi
+      }
+      match_id() {
+        if [ "$fast" ]; then [ "$1" = "$2" ]; else [ "$1" = "$3" ]; fi
+      }
+      case $(fingerprint /tsd/hmi/ifs/MIBHMI.jxe) in
+        1775504467-41075483|91abbd371bc37202) : ;;
+        *) exit 1 ;;
+      esac
+      recover_one() {
+        f=$1
+        b=$f.pq0478before
+        t=$f.pq0478new
+        [ ! -L "$f" ] && [ ! -L "$b" ] && [ ! -L "$t" ] || return 1
+        if [ "$phase" = check ]; then
+          if [ -e "$f" ]; then
+            id=$(fingerprint "$f") || return 1
+            match_id "$id" "$2" "$3" && return 0
+            match_id "$id" "$4" "$5" || return 1
+          fi
+          id=$(fingerprint "$b") && match_id "$id" "$2" "$3" || return 1
+          pending="$pending $f"
+        elif [ "$phase" = swap ]; then
+          case " $pending " in
+            *" $f "*) /bin/mv -f "$b" "$f" || return 1 ;;
+          esac
+        else
+          /bin/rm -f "$t" "$b" || return 1
+        fi
+        return 0
+      }
+      recover_set() {
+        recover_one "$S/images.mcf" 1990494252-12656196 df4edf98441ec100 965597188-12930504 b3ff1ee4c84dc500 &&
+        recover_one "$S/images.res" 1399357243-183492 cef23b8ec4cc0200 3588440229-195092 8b980b0f14fa0200 &&
+        recover_one "$S/view/skinanim.res" 1105862819-231973 a6081948258a0300 1087975691-235117 0321c7e66d960300 || return 1
+          recover_one "$S/viewhandler.zip" 2406293668-8500526 094452152eb58100 2318155461-8477990 5b47fe94265d8100 || return 1
+        recover_one "$C" $cfgids
+      }
+      target=$C
+      [ -e "$target" ] || target=$C.pq0478before
+      case $(fingerprint "$target") in
+        2717013164-63996|17af53b1fcf90000|2717013164-63996|17af53b1fcf90000) cfgids='2717013164-63996 17af53b1fcf90000 2717013164-63996 17af53b1fcf90000' ;;
+        *) exit 1 ;;
+      esac
+      pending=
+      phase=check
+      recover_set || exit 1
+      /bin/mount -t qnx6 -o remount,rw /dev/hd0t177 / || exit 1
+      trap '/bin/sync; /bin/mount -t qnx6 -o remount,ro /dev/hd0t177 / || exit 1' 0
+      phase=swap
+      recover_set && /bin/sync || exit 1
+      phase=clean
+      recover_set && rmdir "$D" || exit 1
+      exit 0
+    ); then
+      echo "$MCN_NOW dots: restored originals" >> "$MCN_H"
+    else
+      echo "$MCN_NOW dots: emergency recovery failed, check backups and mount" >> "$MCN_H"
+    fi
+    break
+  done
+fi
+# End PQ0478 dots recovery
+
+# Still preloaded: the watcher, once per boot. It takes our libraries out as soon as a
+# kill-switch card is mounted, and clears boot-up once this boot has stayed up MCN_UP_S.
+# Detached; its output is not the HMI's.
+if [ -n "$MCN_BOOT" -a -z "$MCN_UNLOAD" ] && mcn_preloaded; then
+  (
+    MCN_I=0
+    while [ $MCN_I -lt $MCN_UP_S ]; do
+      for d in /media/mp00?; do
+        if [ -e $d/mst2-cluster-nav-disable ]; then
+          mcn_unpreload "kill switch on $d"
+          exit 0
+        fi
+      done
+      /usr/bin/sleep 2
+      MCN_I=$((MCN_I + 2))
+    done
+    /bin/rm -f $MCN/boot-up $MCN/boot-loops
+  ) < /dev/null > /dev/null 2>&1 &
+fi
+# HMI crash mark: made below when the mod goes into this HMI start, removed by the bundle once it
+# has settled (1 min). Found here, the last start with the mod did not settle: the HMI or the
+# whole unit went down first. That counts only when the mark is younger than 3 minutes (the unit
+# came straight back; a reset loop does) and the HMI-restart check above has not already turned
+# the mod off for it: a normal switch-off within the first minute leaves an old mark, and one
+# event never counts twice. Three such starts in a row turn the mod off (a reset loop does that
+# within minutes; two quick switch-offs in a row must not); a settled start clears the count.
+if [ -e $MCN/hmi-busy ]; then
+  MCN_T=
+  read MCN_T < $MCN/hmi-busy
+  case "$MCN_T" in
+    *[!0-9]*) MCN_T= ;;
+  esac
+  if [ -z "$MCN_OFF" -a -n "$MCN_T" -a -n "$MCN_NOW" ] && [ $((MCN_NOW - MCN_T)) -ge 0 ] &&
+      [ $((MCN_NOW - MCN_T)) -lt 180 ]; then
+    MCN_N=0
+    [ -e $MCN/hmi-strikes ] && read MCN_N < $MCN/hmi-strikes
+    case "$MCN_N" in
+      ''|*[!0-9]*) MCN_N=0 ;;
+    esac
+    MCN_N=$((MCN_N + 1))
+    echo $MCN_N > $MCN/hmi-strikes
+    MCN_A=$((MCN_NOW - MCN_T))
+    echo "$MCN_NOW hmi: start $MCN_N in a row $MCN_A s after one that did not settle" >> $MCN_H
+    if [ $MCN_N -ge 2 ]; then
+      MCN_OFF="the HMI did not settle 2 times in a row"
+      /bin/rm -f $MCN/enabled $MCN/trial
+      echo "$MCN_NOW hmi: $MCN_OFF: off" >> $MCN_H
+    fi
+  fi
+  /bin/rm -f $MCN/hmi-busy
+else
+  /bin/rm -f $MCN/hmi-strikes
+fi
+if [ -n "$MCN_OFF" ]; then
+  echo "mst2-cluster-nav: off ($MCN_OFF)"
+  [ -n "$MCN_UNLOAD" ] || echo "$MCN_OFF" > $MCN/off-reason 2>/dev/null
+  # Off for the native hooks too, from their next check (2 s), not only from the next boot.
+  /usr/bin/touch /dev/shmem/mst2-cluster-nav-off
+  /bin/rm -f /dev/shmem/mst2-cluster-nav-on /dev/shmem/mst2-cluster-nav-trial
+elif [ -s $MCN/mst2-cluster-nav.jar ] && [ -e $MCN/enabled ]; then
+  /bin/rm -f /dev/shmem/mst2-cluster-nav-off
+  # Tells the native hooks (SAL, DisplayManager) that the mod runs on this boot.
+  /usr/bin/touch /dev/shmem/mst2-cluster-nav-on
+  /bin/date -t > $MCN/hmi-busy
+  BOOTCLASSPATH="$BOOTCLASSPATH -Xbootclasspath/p:$MCN/mst2-cluster-nav.jar"
+fi
+# <<< mst2-cluster-nav

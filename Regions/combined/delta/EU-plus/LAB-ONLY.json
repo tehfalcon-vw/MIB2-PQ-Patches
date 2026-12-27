@@ -1,0 +1,19 @@
+{
+  "files": {
+    "cpu.conf": "84a029b163eaac654d752dbf342eb2a1695bf3a025b9c0eead7203cc147e9920",
+    "pf.conf": "bc00358f800e319a6041ebdac1b4584c6320ee423276875a613ac8f8e85d5c6b",
+    "pf_wlan.conf": "1df1a6620a905c7dffc36cb5d62d8c927e36019baf5d82529fbfab6df2a82844",
+    "pq.expected": "f6c7dbb203b35ae020205f0aedc89e8e7e8f36ba91fcc6dc6d5c1274c784b67c",
+    "pq.gal": "f68a5f6729e4fac350655dc86053cc5419de7baad3d318285d8befd67ba24455",
+    "pq.owner": "52ecbefbc58191f01162092bc4318c12a341939a264b048e88c987762f69294a",
+    "pq.sal": "6020992fd7634ccec25603721969e1ff04a1411e5cf4044d7187c93a59e949f9",
+    "recovery.conf": "5f6f186c9531739fb5ea92aefe93184ebe2be1be6d1a966f49165fbbf804d0ad",
+    "run.sh": "1b6a8b7ddf9f0cfbbb7a2d14d15148e96c315893b3dea73192f70aad7f9959b5",
+    "sal.waa": "d01a57fe22f6a32cf65bb0a67431f049beb7735f2ab8d6f2c7d979de22d551f2",
+    "select.sh": "340e16bdbccf0c22901c390c6a4cb4f05397a20001d0af457ce12b538db894de",
+    "startup": "8d7aa16c0161b6e1a653d4e36611d4585171deaba62f63af56268208cca2bf83",
+    "wirelessadapter.restore": "6c4627f4fbf98a107dec778cdd789ffabf03c2b3c0013fab23e7c3f9d5b40641",
+    "wirelessadapter.waa": "fec8a08281d5c703999900d9c8d5fa0e9d97483ffd99966528e87f1cbcb89f94"
+  },
+  "release": "04780000000000e2"
+}

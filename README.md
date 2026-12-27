@@ -1,11 +1,16 @@
 # PQ Patches
 
-**1.0.0-rc.4 · MST2_US_VW_PQ_P0478T NAV + experimental PLUS · H29.319.93 · skin1**
+**1.0.0-rc.5 · Experimental prerelease for Volkswagen MIB2 Standard PQ (Technisat/Preh)**
+
+[Combined installer](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.5/PQ-Patches-1.0.0-rc.5-Combined.zip) · [Emergency card](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.5/PQ-Patches-1.0.0-rc.5-Emergency.zip) · [Checksums](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.5/SHA256SUMS.txt) · [Uninstall and recovery](#uninstall-and-recovery)
+
+> [!CAUTION]
+> **rc.5 has emulator testing only.** Changing startup files can leave a radio unable to boot. Use a bench unit with stable power, independent recovery access and verified backups. If this is your only working radio and you cannot recover it independently, wait for hardware validation.
 
 **Toolbox prerequisite** — Install [MIB STD2 Toolbox](https://github.com/olli991/mib-std2-pq-zr-toolbox) on the radio first. Start with a FAT32 SD card already prepared with Toolbox, then add PQ Patches to that card. The installer card must have a `toolbox/` folder at its root. PQ Patches includes only a detection file in that folder.
 
 > [!WARNING]
-> **PQ Patches is incompatible with existing CarPlay or Android Auto patches**, including AAtoKombi. Before copying the new menu or installing PQ Patches, use the previous patch’s own uninstall or restore procedure to return affected files to stock. Keep the original recovery card and backups. If you have R4, follow the [R4 instructions](#existing-r4-installations) below. If you cannot confirm a clean restore, stop before installing.
+> **Remove existing CarPlay, Android Auto, Bluetooth and skin patches first.** This includes AAtoKombi, standalone WirelessBridge, Bluetooth cover art and custom skins. The checks cannot detect every modification, especially Bluetooth module changes. A pass cannot establish that the module is stock. Before copying the new menu or installing PQ Patches, use the previous patch’s own uninstall or restore procedure to return affected files to stock. Keep the original recovery card and backups. For R4 or an earlier PQ Patches version, see [existing installations](#existing-installations). If you cannot confirm a clean restore, stop before installing.
 
 ## Features
 
@@ -17,59 +22,75 @@ PQ Patches adds phone navigation and music information to the display between th
 | **Android Auto navigation** | Turn-by-turn arrows and distance to the next maneuver in the cluster’s Navigation view. The map stays on the radio touchscreen. |
 | **CarPlay and Android Auto music** | The cluster’s Audio view shows the track title, artist and album when the phone app provides them. |
 | **CN dots** | Animated dots and screen transitions adapted from Chinese-market MIB2 units appear as you switch between supported radio screens. |
+| **Wireless Android Auto** | EU and CN use a modified [WirelessBridge](https://github.com/kkrvch/mib-std2-wirelessbridge/tree/8fd6e41cac36e3b1757bd70cc677c391169a5399) to connect through Bluetooth and the radio’s native Wi-Fi hotspot. CarPlay remains wired. |
 
 ![MIB2 main menu with Images selected against the blue CN dots background](docs/images/cn-dots.png)
 
-The information shown depends on the phone app and instrument cluster. **PLUS support is experimental.** The package does not add Bluetooth album art or modify Bluetooth firmware.
-
-One Toolbox action installs all four features. They stay enabled across normal restarts without the installer card. The Android Auto receiver override loads automatically and leaves the factory receiver file in place. The [Restore option](#restore) removes the patches and restores the original files.
+Cluster features depend on your phone app and instrument cluster. PLUS needs a NavSD-capable cluster for arrows. A compass-only display may never show directions. The installer leaves the factory Android Auto receiver in place and loads an override on startup. It does not install Bluetooth album art. On EU and CN, WirelessBridge changes Bluetooth service advertisements, so uninstall includes a Bluetooth recovery boot.
 
 ## Firmware support and test status
 
-Only Volkswagen US PQ Technisat/Preh MIB2 Standard **`MST2_US_VW_PQ_P0478T`**, HMI **`H29.319.93`**, **`skin1`**. Check the full train in Service Mode. Other trains, regions and skins are unsupported.
+Check the **full train** in Service Mode. These are the only supported combinations. The automatic selector compares six native components, checks the reported train when available, and verifies HMI and payload files. Every row requires `skin1`. There is no manual override.
 
-The combined installer automatically selects **NAV** or **experimental PLUS**. All six runtime files must match one variant. Unknown or mixed sets stop installation. The installer checks the selected HMI, skin, configuration and SD files before installing. There is no manual override. PLUS requires a NavSD-capable instrument cluster for arrows. A compass-only cluster may never display directions.
+| Exact train | Variant | HMI | CarPlay + wired Android Auto cluster patches | Skin | Wireless Android Auto |
+|---|---|---|---|---|---|
+| `MST2_US_VW_PQ_P0478T` | NAV | H29.319.93 | Both | CN dots, two stock configurations | No |
+| `MST2_US_VW_PQ_P0478T` | PLUS | H29.319.93 | Both | CN dots | No |
+| `MST2_EU_VW_PQ_P0478T` | NAV | H29.319.93 | Both | EU-specific CN dots | WirelessBridge |
+| `MST2_EU_VW_PQ_P0478T` | PLUS | H29.319.93 | Both | EU-specific CN dots | WirelessBridge |
+| `MST2_CN_VW_PQ_P0478T` | NAV | H29.319.93 | Both | Factory dots preserved | WirelessBridge |
+| `MST2_RoA_VW_PQ_P0475T` | PLUS | H29.319.76 | Both | RoA-specific CN dots | No |
 
-| Variant | Hardware evidence | Combined installer tests |
-|---|---|---|
-| NAV (`cpu`) | One owner reported a successful R4 trial, permanent enablement and profile 2 dots on this train. | Both stock configuration profiles passed simulated install, rollback and restore. |
-| PLUS (`cpuplus`) | **Experimental. No physical PLUS test yet.** | The stock PLUS configuration passed simulated install, rollback and restore. |
+CN PLUS and RoA NAV are unsupported. The supplied firmware packages did not contain those variants. Delphi, Harman, ZR, other regions and other trains are outside this release. **All PLUS and wireless profiles are experimental.** A US NAV owner reported success with an earlier R4 build and dots. That report does not validate rc.5. See [test scope and results](Regions/combined/VALIDATION.md).
 
-The complete rc.4 workflow, phone guidance and emergency recovery still need hardware verification. See [validation and fingerprints](VALIDATION.md), [NAV requirements](SD/custom/mst2-cluster-nav/firmware.list) and [PLUS requirements](PLUS/overlay/custom/mst2-cluster-nav/firmware.list).
+## Existing installations
 
-Diagnostics and Install check the receiver, CarPlay libraries, startup configuration and known patch entries. If you see **Restore to stock first**, use the previous patch’s own recovery procedure, reboot and run Diagnostics again. The check cannot identify every third-party modification. Missing files and different firmware can also trigger a mismatch. Never bypass a failed check.
+Do not copy the new menu over R4, an earlier release or another patch. You may lose access to its recovery scripts. Keep its matching SD card and backups. For R4, restore dots first, remove the cluster package and reboot. For other builds, follow their original uninstall procedure. If you have a working installation, you can keep it. There is no in-place upgrade.
 
-## Existing R4 installations
+## Prepare two cards
 
-Keep a working R4 setup in place. **Do not copy this menu over an existing R4 installation.** It would replace scripts needed for R4 recovery. If moving from R4, use the original matching card to restore dots first, remove the earlier cluster package and reboot before copying this menu. Resolve any other modifications separately. Keep the original recovery media.
-
-## Before installing
-
-- Confirm the exact software train in Service Mode and the cluster capabilities. Requires MIB STD2 Toolbox already installed on Technisat/Preh. Other builds, Delphi, Harman, modified receivers and alternate HMI images are unsupported.
-- Park, maintain stable power and keep a separate backup. Startup changes can prevent boot. Emergency recovery depends on the radio reaching its startup script. Independent recovery may require a technician.
-
-## Prepare the SD cards
-
-Use one installer card per radio. Keep each card with its own backups.
-
-1. **Installer card** — Back up your working Toolbox SD card. Use a clean copy with the Toolbox files already at the root and no previous patch files. If starting from a blank FAT32 card, extract MIB STD2 Toolbox to the root first.
-2. **Add PQ Patches** — Use the [rc.4 combined ZIP](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.4/PQ-Patches-1.0.0-rc.4-Combined.zip) or [build it locally](PLUS/README.md). Extract the combined ZIP to the Toolbox card’s root. The repo’s `SD/` directory alone contains only the NAV payload and shared scripts. Merge matching folders. On macOS, choose **Merge** and avoid **Replace**, which can delete existing Toolbox files. If Merge is unavailable, copy the contents of each matching folder individually.
-3. **Check the layout** — Open the card and confirm that `toolbox/`, `custom/` `PQDots/` and `PQPlus/` sit side by side. Confirm `PQPlus/PLUS-EXPERIMENTAL` exists. The menu file should be at `custom/greenmenu/mst2-cluster-nav.esd`. If you see an enclosing `SD/` folder, move its contents up one level. Disconnect other Toolbox media before installation.
-4. **Emergency card** — Extract only the [PQ-Patches-1.0.0-rc.4-Emergency.zip](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.4/PQ-Patches-1.0.0-rc.4-Emergency.zip) file (or copy the contents of `Emergency/`) to a separate blank FAT32 card. Keep it out of the radio during installation and normal use.
-
-The Toolbox version used for this project detects the card by looking for the root `toolbox/` directory. That check alone cannot confirm that the card contains the full Toolbox package or that Toolbox is installed on the radio.
+1. **Installer** — Use a clean copy of your prepared FAT32 Toolbox SD, one per radio. Extract the **Combined** release ZIP at the root. Merge matching folders, preserving the Toolbox files. On macOS avoid Replace. GitHub source archives and the legacy `SD/` tree are incomplete installers.
+2. **Check the layout** — `toolbox/`, `custom/`, `PQPlus/`, `PQDots/` and `PQRegions/` must be side by side. Check for `custom/greenmenu/mst2-cluster-nav.esd`. Keep all regions together. Do not copy another radio’s backups.
+3. **Emergency** — Extract only the **Emergency** ZIP onto a separate blank FAT32 card. Confirm both empty files are at the root, `mst2-cluster-nav-disable` and `pq0478-dots-restore`. Keep it out during normal use.
+4. Verify the two ZIPs against the release checksums. Keep the installer, its logs and its backups together for the lifetime of the patch.
 
 ## Install
 
-1. Insert the installer into SD1. Open Green Engineering Menu → MIB STD2 Toolbox → Customization → GreenMenu → **Copy custom Green Engineering Menu screens and scripts to unit**. Wait for completion, then reopen the menu.
-2. Open **Customization → PQ_Patches** and check the heading **PQ Patches 1.0.0-rc.4**. Run **Diagnostics v2** and wait for the saved report path. Check the report for `NAV=6/6` or `PLUS=6/6` and the matching selected variant. Stop on any failed check, unexpected selection or unknown profile.
-3. Select **Install PQ Patches permanently (reboots on success)** once. Keep power and the card connected. A clean install automatically requests a restart through Toolbox after verifying the installed files, backups, activation and saved log.
-4. If the unit stays on, read the final message and inspect `install.txt`. Keep the card and power connected if recovery is incomplete. Do not rerun Install or force a restart to clear a warning. Diagnostics and Restore never request an automatic restart.
-5. After the radio restarts, check CN dots transitions, radio audio, factory navigation where fitted, wired CarPlay and Android Auto. Try route start, cancel, track changes and reconnect while parked. Verify another startup without the installer card. Keep the card and backups.
+1. While parked with stable power, disconnect other Toolbox media. Insert the installer in SD1. In Green Engineering Menu open **MIB STD2 Toolbox → Customization → GreenMenu → Copy custom Green Engineering Menu screens and scripts to unit**. Wait for completion and reopen the menu.
+2. Open **Customization → PQ_Patches**. Confirm **PQ Patches rc.5**. Choose **Diagnostics v3**. Check the region, variant and full train. Proceed only if the expected profile shows `PASS … ready for Install` and the report ends with `END diagnose exit=0`. Confirm any previous Bluetooth or skin changes have been removed.
+3. Select **Install permanently** once. The screen shows profile checks, backups, service registration, skin checks and activation. Keep power and SD connected throughout. A clean, verified installation requests one restart. Diagnostics and Uninstall never restart automatically.
+4. If the radio stays on, read the final lines and inspect `install.txt`. Do not force a restart, remove power or retry a write to clear a warning. If installation succeeds, test radio audio, factory navigation where available, both wired phone modes, navigation guidance, music and a second startup without the installer card.
+5. **EU and CN** — Enable the radio’s native Wi-Fi hotspot in access point only mode. Pair the phone via Bluetooth with USB disconnected. Check wireless Android Auto and then USB fallback. The installer adds a TCP 5288 rule for clients on the radio’s WLAN access point subnet. Use a private hotspot password. The scripts leave hotspot credentials alone.
+
+## Uninstall and recovery
+
+Open **Customization → PQ_Patches → Uninstall / Restore** using the original matching installer SD. Keep stable power and the SD connected while it works. This removes PQ Patches and keeps Toolbox available.
+
+| Radio | What to do |
+|---|---|
+| US and RoA | Select Uninstall once. Wait for **Uninstall complete**, then restart manually. |
+| EU and CN with wireless activated | Select Uninstall. **Recovery scheduled** and `END restore exit=2` mean removal is pending. Restart manually, wait for Bluetooth initialization, then select Uninstall again. After the matching Bluetooth receipt is verified and **Uninstall complete** appears, restart manually. |
+| Wireless recovery pending | Run Diagnostics. If recovery is confirmed, select Uninstall again. If still waiting, allow Bluetooth to initialize. If the receipt remains absent after a clean startup, preserve the files and get help. Never create a receipt or delete the wireless folder manually. |
+| Installation stopped before activation | Read the first failed step. If rollback completed, run Diagnostics before considering a retry. If interrupted, locked or incomplete, keep power on and preserve all backups. Never clear a lock or overwrite later edits to force removal. |
+
+**If normal startup fails** and no write is in progress, insert the emergency card before a full startup. Leave it in for two full boots. The guard attempts to disable projection and restore the original skin where applicable. CN retains its factory skin. If startup stabilizes, power down, remove the emergency card and use the original installer for Diagnostics and Uninstall. The emergency card cannot clear Bluetooth advertisements, undo firewall changes or fix a radio that never reaches its startup guard. If the unit keeps restarting, stop and seek independent bench recovery.
+
+The installer saves originals in `PQ-Patches-backup/` and, where applicable, `PQDots-backup/`. Toolbox may create `backup/`. A retired patch directory stays on the radio for recovery. Never mix backups between radios. Avoid using standalone WirelessBridge removal or a different PQ version on a combined installation.
+
+## Troubleshooting
+
+| Report or screen | Next step |
+|---|---|
+| Closest profile or different files | The named components differ or are missing. Compare the full train and undo existing modifications with their original tools. A partial match never authorizes installation. |
+| SD and menu differ, missing asset or wrong manifest | Keep the backups. Verify the matching ZIP, folder layout and copied menu version. |
+| Unexpected skin or configuration | Restore original skin1 and configuration with the earlier patch’s matching backup. Never substitute files from another radio. |
+| Disabled, guard flag or missing dots | Preserve the history and use the matching Uninstall option if removal is safe. |
+| Busy, interrupted, missing backup or later edit | Stop. Keep the SD and power connected. Save the log and request help before rebooting or writing again. |
+| PASS but no guidance or wireless connection | Check NavSD capability, the phone app, pairing and hotspot mode. Diagnostics checks installed files and startup state. It cannot verify a live phone session. |
 
 ## What to send us
 
-1. If the radio is stable and no write is in progress, insert the same installer card and open **Customization → PQ_Patches → Diagnostics v2**. Run it after the problem and before restoring if possible. Wait for the saved path. If your menu still shows the older Diagnostics entry, copy the updated menu and scripts using step 1 above. Follow the R4 warning before replacing any menu.
+1. If the radio is stable and no write is in progress, insert the same installer card and open **Customization → PQ_Patches → Diagnostics v3**. Run it after the problem and before restoring if possible. Wait for the saved path. If you see an older menu, keep the matching recovery card and report its version.
 2. Open `PQ-Patches-Logs/` on the SD card. Each action gets its own folder named `<radio-epoch>-<action>-<sequence>`. The number is the radio clock in seconds, which can be wrong. A missing clock produces `undated`. The sequence prevents overwriting earlier runs. Match the path shown on screen.
 3. Review the text files, zip only the relevant run folders and send them privately to the maintainer. Include the full software train, NAV or PLUS, what you selected, what happened and whether a reboot was involved. For projection problems add the phone model, OS version and whether CarPlay or Android Auto was connected.
 
@@ -84,27 +105,8 @@ Diagnostics reads the unit and writes only to the SD card. Reports include train
 
 **Privacy** — No automatic uploads. Review logs for identifying information. Never send your entire card, radio dumps, serial numbers, VIN, phone data, firmware, or recovery backups. Archive needed logs locally and delete older run folders when space runs low.
 
-## Troubleshooting
+The final `END` line records the worker result. Exit 0 means the action completed. Restore exit 2 with the scheduling message requires the next recovery boot. A missing end marker leaves completion uncertain. The restart request occurs after logging, so a report cannot confirm a reboot.
 
-The final `END` line gives the action and exit status. Zero means the worker completed. The restart request happens after the log closes, so the log cannot confirm a reboot. A nonzero value indicates a problem. Look for the selected variant and the first failed check. A missing end line means completion is unconfirmed. Install stops if a new log cannot be created. Restore can continue without logging when the card cannot be written.
+## Maintainers and credits
 
-| Result | Next step |
-|---|---|
-| Install or Restore lock exists | Wait for any active operation to finish. A power loss can leave a lock in `/tsd/var`. If the lock persists, keep the card and run Diagnostics. Avoid deleting a lock while a write may be active. |
-| Cannot create lock | Check the diagnostic log for a storage or permissions error on `/tsd/var`. Stop before retrying. |
-| PLUS files missing | Build the combined ZIP and merge its full contents onto the Toolbox card. |
-| Damaged SD file | Verify the download and repeat the installer card preparation above. Preserve previous backups. |
-| Unknown configuration or firmware | Stop and keep the report. Never substitute another radio's files or relax the checks. |
-| Existing install or leftovers | Use its matching recovery tools. Avoid repeated installs. |
-| Disabled or incomplete | Keep the report and use Restore on the matching card if the unit is stable. |
-| Incomplete restore or rollback | Preserve power, card and backups. Stop and get help before rebooting. |
-
-## Restore
-
-For a working radio select **Restore originals and remove PQ Patches** on the matching installer. Reboot only after the restore succeeds. The action checks for unrelated edits before restoring, restores the skin and configuration, then removes startup integration. A retired patch directory remains under `/tsd/var` for recovery. The Toolbox menu stays available. SD backups live in `PQ-Patches-backup/` and `PQDots-backup/`. Toolbox may also create its own `backup/` directory. Keep all three out of version control.
-
-If normal startup fails and no write is in progress, insert the emergency card before a full startup. Its root must contain both empty marker files, `mst2-cluster-nav-disable` and `pq0478-dots-restore`. Leave it in for two full boots. The startup guard attempts to remove the preload, receiver override and bundle, then restore the matching originals from internal backups. If successful, power down, remove the emergency card and use the installer to diagnose and finish Restore. If the unit keeps restarting or cannot reach the guard, stop and seek independent recovery. The emergency card cannot repair missing backups or a damaged filesystem.
-
-## Maintainers
-
-Run `python3 verify.py` from the repo to check the packaged files without executing any radio binary. See [validation](VALIDATION.md) for the test boundary. The SD payload contains firmware-derived files. Preserve the [notices](SD/custom/mst2-cluster-nav/NOTICE), accompanying licenses and [Mw1Mx CN dots credits](https://github.com/Mw1Mx/mib2std-cn-dots). No upstream endorsement.
+See [the combined installer source and checks](Regions/combined/README.md). The repository’s legacy US files and wired regional overlay are inputs to the combined build. The release includes firmware-derived material. Preserve the [notices](SD/custom/mst2-cluster-nav/NOTICE), accompanying licenses, [Mw1Mx CN dots credits](https://github.com/Mw1Mx/mib2std-cn-dots) and [WirelessBridge attribution](https://github.com/kkrvch/mib-std2-wirelessbridge). No upstream endorsement.
