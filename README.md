@@ -4,9 +4,6 @@
 
 [Combined installer](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.5/PQ-Patches-1.0.0-rc.5-Combined.zip) · [Emergency card](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.5/PQ-Patches-1.0.0-rc.5-Emergency.zip) · [Checksums](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.5/SHA256SUMS.txt) · [Uninstall and recovery](#uninstall-and-recovery)
 
-> [!CAUTION]
-> **rc.5 has emulator testing only.** Changing startup files can leave a radio unable to boot. Use a bench unit with stable power, independent recovery access and verified backups. If this is your only working radio and you cannot recover it independently, wait for hardware validation.
-
 **Toolbox prerequisite** — Install [MIB STD2 Toolbox](https://github.com/olli991/mib-std2-pq-zr-toolbox) on the radio first. Start with a FAT32 SD card already prepared with Toolbox, then add PQ Patches to that card. The installer card must have a `toolbox/` folder at its root. PQ Patches includes only a detection file in that folder.
 
 > [!WARNING]
