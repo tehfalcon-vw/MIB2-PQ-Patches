@@ -35,3 +35,7 @@ script
 script
     value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/lcan_uninstall.sh"
     label   "5. Uninstall LegacyCAN (keeps PQ Patches)"
+
+script
+    value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/lcan_reenable_mcn.sh"
+    label   "6. Re-enable PQ Patches flag (if tripped)"

@@ -67,4 +67,25 @@ if [ -f "$LCAN_DIR/boot.log" ]; then
   echo "--- Last 12 lines of $LCAN_DIR/boot.log (persistent) ---"
   tail -n 12 "$LCAN_DIR/boot.log"
 fi
+
+echo "--- PQ Patches (mst2-cluster-nav) status ---"
+MCN=/tsd/var/mst2-cluster-nav
+if [ -e "$MCN/enabled" ]; then
+  echo "MCN enabled: YES"
+else
+  echo "MCN enabled: NO (disabled)"
+fi
+if [ -f "$MCN/off-reason" ]; then
+  echo "MCN off-reason: $(cat "$MCN/off-reason")"
+fi
+if grep -q '/mst2-cluster-nav/' /tsd/etc/system/cpu.conf 2>/dev/null; then
+  echo "MCN cpu.conf preload: PRESENT"
+else
+  echo "MCN cpu.conf preload: REMOVED (reinstall via PQ Patches SD)"
+fi
+if grep -q 'Bundle\.Activator\.58' "$BUNDLES" 2>/dev/null; then
+  echo "MCN Bundle 58: $(grep 'Bundle\.Activator\.58' "$BUNDLES" | head -1)"
+else
+  echo "MCN Bundle 58: NOT REGISTERED"
+fi
 exit 0
