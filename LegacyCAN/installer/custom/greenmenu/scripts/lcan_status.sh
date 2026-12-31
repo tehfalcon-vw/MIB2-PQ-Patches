@@ -1,0 +1,46 @@
+#!/bin/ksh
+# Live status & J5 M30 health check for LegacyCAN.
+. /tsd/etc/persistence/esd/scripts/lcan_common.sh
+
+echo "=== LegacyCAN Live Status ==="
+if grep -q '>>> pq-legacy-can' "$HMI_SH" 2>/dev/null; then
+  echo "runHMI.sh hook: INSTALLED"
+else
+  echo "runHMI.sh hook: not installed"
+fi
+
+if grep -q '>>> pq-legacy-can' "$BUNDLES" 2>/dev/null; then
+  echo "bundles.properties (Bundle $BUNDLE_ID): INSTALLED"
+else
+  echo "bundles.properties (Bundle $BUNDLE_ID): not installed"
+fi
+
+if [ -e "$LCAN_FLAG" ]; then
+  echo "Enable flag ($LCAN_FLAG): ENABLED"
+else
+  echo "Enable flag ($LCAN_FLAG): disabled"
+fi
+
+if [ -f "$LCAN_CRASH" ]; then
+  read c < "$LCAN_CRASH" 2>/dev/null || c="?"
+  echo "Boot crash-guard count: $c (trips at 2)"
+fi
+
+if [ -f /net/J5/tmp/m30_bridge_j5.pid ]; then
+  read jpid < /net/J5/tmp/m30_bridge_j5.pid 2>/dev/null || jpid="?"
+  echo "J5 daemon PID: $jpid"
+else
+  echo "J5 daemon PID: not running"
+fi
+
+if [ -x /net/J5/tmp/m30_bridge_j5 ]; then
+  echo "--- J5 --status ---"
+  on -f J5 /tmp/m30_bridge_j5 --status
+  echo "status rc=$?"
+fi
+
+if [ -f /tmp/legacy_can.log ]; then
+  echo "--- Last 10 lines of /tmp/legacy_can.log ---"
+  tail -n 10 /tmp/legacy_can.log
+fi
+exit 0

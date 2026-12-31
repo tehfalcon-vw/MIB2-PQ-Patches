@@ -17,7 +17,8 @@ fi
 if [ -x /opt/homebrew/opt/openjdk@21/bin/javac ]; then
   python3 -B build_package.py "$tmp/pkg" >/dev/null
   test -f "$tmp/pkg/SHA256SUMS"
-  test -x "$tmp/pkg/m30_bridge_j5"
-  test -f "$tmp/pkg/classes/mst2/legacycan/LegacyCanActivator.class"
-  test -f "$tmp/pkg/classes/mst2/legacycan/LegacyCanBapBridge.class"
+  test -f "$tmp/pkg/PQ-LegacyCAN-US-P0478T-Test.zip"
+  test -x "$tmp/pkg/SD/custom/legacy-can/m30_bridge_j5"
+  test -f "$tmp/pkg/SD/custom/legacy-can/mst2-legacy-can.jar"
+  test -f "$tmp/pkg/SD/custom/greenmenu/legacy-can.esd"
 fi
