@@ -55,8 +55,6 @@ static constexpr int QNX_SIGTERM = 15;
 static constexpr const char *J5_PID_PATH = "/tmp/m30_bridge_j5.pid";
 static constexpr uint32_t M30_MAP_BASE = 0x80300000u;
 static constexpr uint32_t M30_MAP_LEN = 0x002A0000u; // covers 0x80300000..0x805A0000
-static constexpr uint32_t UNICACHE_BASE = 0x55080000u;
-static constexpr uint32_t UNICACHE_LEN = 0x00001000u;
 
 // Include session.hpp (uses only snprintf/strcmp/memcpy/memset/ctype) & m30_bridge.hpp.
 #include "session.hpp"
@@ -194,29 +192,9 @@ int main(int argc, char **argv) {
   auto ptr_at = [base](uint32_t phys) -> uint8_t * { return base + (phys - M30_MAP_BASE); };
   auto *shm = reinterpret_cast<m30_bridge::Shm *>(shm_map);
 
-  // TI Jacinto 5 Ducati L1 UNICACHE range-invalidate helper (0x55080000).
-  // Verified from P0478T M30 binary (0x8047987c): CACHE_CONFIG bit 1 (0x02) = 1 means ENABLED.
-  void *ucache_map = mmap_device_memory(
-      nullptr, UNICACHE_LEN, QNX_PROT_READ | QNX_PROT_WRITE | QNX_PROT_NOCACHE,
-      0, UNICACHE_BASE);
-  uint32_t ucache_cfg = 0u;
-  if (ucache_map != reinterpret_cast<void *>(-1) && ucache_map != nullptr) {
-    ucache_cfg = static_cast<volatile uint32_t *>(ucache_map)[1];
-  }
-  auto inv_unicache_range = [ucache_map](uint32_t start, uint32_t len) {
-    if (ucache_map == reinterpret_cast<void *>(-1) || ucache_map == nullptr || len == 0u) return;
-    auto *reg = static_cast<volatile uint32_t *>(ucache_map);
-    uint32_t cfg = reg[1]; // 0x55080004 CACHE_CONFIG: bit 1 (0x02) = 1 means UNICACHE ENABLED
-    if ((cfg & 2u) == 0u) return;
-    uint32_t s = start & ~31u;
-    uint32_t e = (start + len + 31u) & ~31u;
-    for (unsigned i = 0; i < 10000u && (reg[4] & 0x1Fu); i++) {}
-    reg[5] = s;          // 0x55080014 CACHE_MTSTART
-    reg[6] = e;          // 0x55080018 CACHE_MTEND
-    __asm__ volatile("dsb" ::: "memory");
-    reg[4] = 0x10u;      // 0x55080010 CACHE_MAINT: INVALIDATE (bit 4)
-    for (unsigned i = 0; i < 10000u && (reg[4] & 0x1Fu); i++) {}
-  };
+  // NOTE: Do NOT access 0x55080000 (M3-local Ducati UNICACHE) from J5 A8 — on real J5 silicon
+  // it triggers an L3 bus abort / mcproot reset. Shm lives at 0x87F3F000 (M30 AMMU Medium Page 0,
+  // policy 0x0b = hardware UNCACHED), and CODE_ADDR (0x80596000) is cold DDR never cached by M30.
   // Atomic 32-bit store for 4-byte aligned BL sites; 16-bit halfword stores for 2-mod-4 site.
   auto write_bl = [&](uint32_t addr, uint32_t word) {
     if ((addr & 3u) == 0u) {
@@ -227,11 +205,8 @@ int main(int argc, char **argv) {
       hw[1] = static_cast<uint16_t>((word >> 16) & 0xFFFFu);
     }
     __asm__ volatile("dsb" ::: "memory");
-    inv_unicache_range(addr, 4u);
   };
   auto cleanup_maps = [&]() {
-    if (ucache_map != reinterpret_cast<void *>(-1) && ucache_map != nullptr)
-      munmap_device_memory(ucache_map, UNICACHE_LEN);
     munmap_device_memory(shm_map, 0x1000u);
     munmap_device_memory(mapped, M30_MAP_LEN);
   };
@@ -265,12 +240,10 @@ int main(int argc, char **argv) {
   }
 
   if (check_only) {
-    char cbuf[128];
-    if (orig_ok) snprintf(cbuf, sizeof(cbuf), "M30BRIDGE CHECK: stock P0478T M30 verified (ucache_cfg=0x%x)", static_cast<unsigned>(ucache_cfg));
-    else if (hooked_ok) snprintf(cbuf, sizeof(cbuf), "M30BRIDGE CHECK: hook already installed (ucache_cfg=0x%x)", static_cast<unsigned>(ucache_cfg));
-    else if (any_hooked) snprintf(cbuf, sizeof(cbuf), "M30BRIDGE CHECK: PARTIAL hook state (run --uninstall)");
-    else snprintf(cbuf, sizeof(cbuf), "M30BRIDGE CHECK: MISMATCH (unsupported firmware)");
-    log_msg(cbuf);
+    if (orig_ok) log_msg("M30BRIDGE CHECK: stock P0478T M30 verified (ready to install)");
+    else if (hooked_ok) log_msg("M30BRIDGE CHECK: hook already installed");
+    else if (any_hooked) log_msg("M30BRIDGE CHECK: PARTIAL hook state (run --uninstall)");
+    else log_msg("M30BRIDGE CHECK: MISMATCH (unsupported firmware)");
     cleanup_maps();
     return (orig_ok || hooked_ok) ? 0 : 3;
   }
@@ -279,7 +252,6 @@ int main(int argc, char **argv) {
     if (any_hooked || orig_ok) {
       shm->active = 0;
       __asm__ volatile("dsb" ::: "memory");
-      inv_unicache_range(m30_bridge::SHM_ADDR, sizeof(m30_bridge::Shm));
       // Repair every site that currently holds our hook encoding (even if mixed).
       for (const auto &s : m30_bridge::P0478T_NAV_SITES) {
         uint32_t cur = 0;
@@ -353,19 +325,15 @@ int main(int argc, char **argv) {
     memcpy(ptr_at(m30_bridge::CODE_ADDR), M30_HOOK_BIN, sizeof(M30_HOOK_BIN));
     m30_bridge::initShm(shm); // active = 0
     __asm__ volatile("dsb" ::: "memory");
-    inv_unicache_range(m30_bridge::CODE_ADDR, sizeof(M30_HOOK_BIN));
-    inv_unicache_range(m30_bridge::SHM_ADDR, sizeof(m30_bridge::Shm));
     for (const auto &s : m30_bridge::P0478T_NAV_SITES) {
       write_bl(s.addr, m30_bridge::encodeThumbBl(s.addr, s.hook_target));
     }
-    // Publish active = 1 only AFTER code, shm, and all three BL hooks are visible.
+    // Publish active = 1 only AFTER code, shm, and all three BL hooks are written.
     shm->active = 1;
     __asm__ volatile("dsb" ::: "memory");
-    inv_unicache_range(m30_bridge::SHM_ADDR, 64u);
   } else {
     shm->active = 1;
     __asm__ volatile("dsb" ::: "memory");
-    inv_unicache_range(m30_bridge::SHM_ADDR, 64u);
   }
 
   signal(QNX_SIGINT, on_signal);
@@ -439,7 +407,6 @@ int main(int argc, char **argv) {
   // Clean shutdown: disable hook and restore original M30 BL sites.
   shm->active = 0;
   __asm__ volatile("dsb" ::: "memory");
-  inv_unicache_range(m30_bridge::SHM_ADDR, 64u);
   for (const auto &s : m30_bridge::P0478T_NAV_SITES) {
     write_bl(s.addr, m30_bridge::encodeThumbBl(s.addr, s.orig_target));
   }
