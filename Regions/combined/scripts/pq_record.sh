@@ -16,7 +16,7 @@ reserve() {
     dir=$root/$name
     if mkdir "$dir" 2>/dev/null; then
       file=$dir/$action.txt
-      echo "PQ Patches rc.5 diagnostics v3 | $action | radio epoch $stamp | run $seq" > "$file" &&
+      echo "PQ Patches rc.6 diagnostics v3 | $action | radio epoch $stamp | run $seq" > "$file" &&
         [ -s "$file" ] && sync
       return $?
     fi
@@ -35,15 +35,44 @@ echo "Starting $action. Keep power and SD connected."
 echo "PQ-Patches-Logs/$name"
 # Keep stderr distinct for Install so even an unrecognized tool error vetoes reboot.
 export PQ_SCREEN=yes
+# US P0478T logs paired signal-handler registrations when awk starts.
+# Reconstruct and compare every byte so partial records, binary data and
+# additional diagnostics still veto reboot. Do not invoke awk to check awk.
+awk_trace_pairs() {
+  prefix='awk:1:SignalAction:libsigsevfix.so.1@sigaction+0x44(0x000037e8):SignalAction_2(pid=0, sigstub=1019c34, signo='
+  while IFS= read -r denied; do
+    IFS= read -r allowed || return 1
+    addr=${denied#*act=}
+    addr=${addr%%,*}
+    case "$addr" in
+      ffb80|ffb90) ;;
+      *) return 1 ;;
+    esac
+    print -r -- "${prefix}11, act=$addr, oact=$addr) denied" || return 1
+    print -r -- "${prefix}10, act=$addr, oact=$addr) allowed" || return 1
+  done
+}
+install_stderr_ok() {
+  [ -f "$err" ] && [ ! -L "$err" ] || return 1
+  if [ ! -s "$err" ]; then
+    rm -f "$err"
+    return $?
+  fi
+  [ "$rc" = 0 ] && [ "$(tail -n 1 "$file")" = "PQ Patches installed permanently. Verified NAV" ] &&
+    grep '^Selected US-nav$' "$file" >/dev/null &&
+    awk_trace_pairs < "$err" > "$dir/trace.check" &&
+    cmp -s "$dir/trace.check" "$err" && rm -f "$dir/trace.check"
+  # Keep recognized traces in install.stderr beside the success log.
+}
 verified=no
 if [ "$action" = install ]; then
   err=$dir/install.stderr
   ksh "$scripts/pq_main.sh" "$action" 3>&1 >> "$file" 2> "$err"
   rc=$?
-  if [ ! -f "$err" ] || [ -s "$err" ]; then
+  if ! install_stderr_ok; then
     cat "$err" >> "$file" && rm -f "$err"
     echo "WARNING installer stderr. Automatic reboot blocked." >> "$file"
-  elif rm -f "$err" && [ "$rc" = 0 ]; then
+  elif [ "$rc" = 0 ]; then
     case "$(tail -n 1 "$file")" in
       "PQ Patches installed permanently. Verified NAV"|"PQ Patches installed permanently. Verified PLUS")
         grep -Ei '(^|[^a-z])(warning|error|failed|stop|aborted|fatal|rollback|rolled back)([^a-z]|$)' "$file" >/dev/null

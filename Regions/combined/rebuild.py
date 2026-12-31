@@ -1,4 +1,4 @@
-"""Rebuild the rc.5 ZIP offline from local archives and checked-in deltas."""
+"""Rebuild the rc.6 ZIP offline from local archives and checked-in deltas."""
 import importlib.util
 import json
 from pathlib import Path

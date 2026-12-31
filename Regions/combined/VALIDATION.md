@@ -1,5 +1,27 @@
 # Combined WirelessBridge validation
 
+## RC6 single installer
+
+The Combined ZIP contains 265 verified entries. Its SHA-256 is
+`3aa94fd63f16349c147eb7202a9b3ac8a280374fce8dd1be515e1a06b6f7a509`.
+The two-marker Emergency ZIP has SHA-256
+`28618fed6ce396420889ca6ab1fc2ae1c46fece0e139acd2b3f47d7385ce0bda`.
+
+Host checks verified the menu choices, automatic selection from the saved
+owner on diagnostics and restore, missing or linked camera folder refusal,
+and camera refusal for CN, RoA and unknown profiles. The recorder and
+progress tests checked both output streams, a counter reset per action and
+an immediate stop on sync failure. An early candidate rolled back when the
+screen helper expected the standard startup block on a camera installation.
+The helper now checks the exact block for the selected profile and recorded
+owner. The standard checks remain in effect for every other installation.
+
+[Camera validation](../../Camera/REGIONAL.md) distinguishes HMI testing from
+installer testing. No RC6 hardware, live Bluetooth recovery or power-loss
+testing has been performed.
+
+## Earlier RC5 coverage
+
 PQ Patches 1.0.0-rc.5 prerelease. This records installer behavior on seeded QNX guests. Real wireless projection and real Bluetooth restoration remain unverified.
 
 ## Evidence
@@ -36,3 +58,18 @@ EU-nav PASS 8 stops, config, GAL, guard, simulated transport, SAL wrapper and re
 EU-plus PASS 8 stops, config, GAL, guard, simulated transport, SAL wrapper and recovery selection
 CN-nav PASS 8 stops, config, GAL, guard, simulated transport, SAL wrapper and recovery selection
 ```
+
+### Post-rc.5 US Nav reboot check
+
+The original rc.5 recorder blocked a restart after a verified US Nav install
+because QNX logged paired awk signal registrations to stderr. Post-install
+diagnostics passed. The source recorder now accepts only complete pairs
+matching the observed libsigsevfix format and addresses, after a successful
+US Nav worker result. The original bytes stay in install.stderr. Any extra
+output, partial pair, or other profile retains the stderr veto. The success
+marker, warning scan, log sync and reboot helper checks still apply.
+
+Run tests/diagnostics.py --joint under network denial. The 264-line input
+is reconstructed from the observed pattern. The archived rc.5 pins and
+existing installer cards remain unchanged. Keep the matching card for
+Restore. No reinstall is needed for a working unit.

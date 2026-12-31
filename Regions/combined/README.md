@@ -1,6 +1,6 @@
 # PQ Patches with WirelessBridge
 
-**1.0.0-rc.5 · Experimental prerelease.** No vehicle has verified this combination. Keep the matching Toolbox card, original backups and a separate emergency card. Never use the wired preview, rc.4 or standalone WirelessBridge setup to remove a joint install. Their recovery paths do not know about the joint transaction.
+**1.0.0-rc.6 · Experimental prerelease.** No vehicle has verified this combination. Keep the matching Toolbox card, original backups and a separate emergency card. Never use the wired preview, rc.4 or standalone WirelessBridge setup to remove a joint install. Their recovery paths do not know about the joint transaction.
 
 | Exact firmware | Variant | Android Auto | Dots |
 |---|---|---|---|
@@ -13,7 +13,7 @@ The existing CarPlay and Android Auto cluster changes remain in each profile. Wi
 
 ## Installation and diagnosis
 
-Use a clean SD with the compatible MIB STD2 Toolbox already present. Merge the combined ZIP at the root. Copy the GreenMenu scripts and menu from that card using Toolbox, reopen the menu and select **Customization → PQ_Patches → Diagnostics v3**. Verify the exact train, 6/6 native profile, HMI and success status in the newest report under `PQ-Patches-Logs`. On wireless profiles look for the matching WirelessBridge profile and SD verification. Use only this build's **Install permanently** and **Uninstall / Restore** entries. Remove previous projection or wireless patches using their own tools first.
+Use a clean SD with the compatible MIB STD2 Toolbox already present. Merge the combined ZIP at the root. Copy the GreenMenu scripts and menu from that card using Toolbox, reopen the menu and select **Customization → PQ_Patches → Diagnostics v3**. Verify the exact train, 6/6 native profile, HMI and success status in the newest report under `PQ-Patches-Logs`. On wireless profiles look for the matching WirelessBridge profile and SD verification. Use **Install standard** by default. [Check camera eligibility](../../README.md#choose-an-install-option) before using **Install + camera fix**. Both use **Uninstall / Restore**. Remove previous projection or wireless patches using their own tools first.
 
 The installer checks for an unmodified WirelessAdapter, libc, SAL, GAL, CPU configuration, startup and both firewall files. It requires a readable `/dev/urandom` for receipt generation. The local build pins SHA-256. Radio checks use the existing CRC32 plus length scheme and byte comparisons. These checks detect accidental changes and cannot authenticate a malicious SD. Keep the card trusted.
 
@@ -31,7 +31,7 @@ The installer stages private copies of the services and recovery helper under th
 From this folder, verify both assets without loading any firmware binaries.
 
 ```sh
-python3 verify.py PQ-Patches-1.0.0-rc.5-Combined.zip PQ-Patches-1.0.0-rc.5-Emergency.zip
+python3 verify.py PQ-Patches-1.0.0-rc.6-Combined.zip PQ-Patches-1.0.0-rc.6-Emergency.zip
 ```
 
 ## Rebuild the installer
@@ -46,9 +46,11 @@ python3 -B "$R/Regions/test.py" --joint
 python3 -B "$R/Regions/combined/test.py"
 python3 -B "$R/Regions/combined/conflicts.py"
 python3 -B "$R/tests/diagnostics.py" --joint
+python3 -B "$R/Camera/optional.py" joint.zip Combined.zip
+python3 -B "$R/Camera/test_optional.py" joint.zip Combined.zip
 ```
 
-The output is `joint.zip`. The build reconstructs the wired base and applies checked wireless deltas to exact local service images and configurations. It checks the resulting files against the pinned compatibility fixture. The label `LAB-ONLY.json` identifies the intermediate fixture and remains outside the SD archive. The `scripts` folder holds the changed worker, diagnostics and recovery scripts. The builder inserts the wireless transaction from `bridge.sh` and uses the wired base for unchanged files.
+Use JDK 21 on PATH. The intermediate archive is `joint.zip`. The final `Combined.zip` adds both install actions, the four camera payloads and automatic restore selection. The build reconstructs the wired base and applies checked wireless deltas to exact local service images and configurations. It checks the resulting files against the pinned compatibility fixture. The label `LAB-ONLY.json` identifies the intermediate fixture and remains outside the SD archive. The `scripts` folder holds the changed worker, diagnostics and recovery scripts. The builder inserts the wireless transaction from `bridge.sh` and uses the wired base for unchanged files.
 
 ## Emulator development
 

@@ -58,7 +58,7 @@ def menu(raw):
     return raw.replace(old,b'EU/CN Wireless AA beta. NavSD cluster required.').replace(
         b'Restore originals and remove PQ Patches',
         b'Uninstall / Restore (EU/CN needs recovery boot)').replace(
-        b'PQ Patches preview',b'PQ Patches rc.5').replace(
+        b'PQ Patches preview',b'PQ Patches rc.6').replace(
         b'Diagnostics v2 - NAV and PLUS report to SD',b'Diagnostics v3 - check radio and SD first').replace(
         b'Install PQ Patches permanently (reboots on success)',b'Install permanently - restarts on success')
 def build():

@@ -74,11 +74,13 @@ fresh() {
      grep '^Bundle\.Startup\.Lateload = ' "$BUNDLES" | grep -Eq '([, ]58)(,|$)' ; then pq_abort "Bundle 58 conflict or unexpected bundle list."; fi
 }
 . "$scripts/pq_report.sh" || exit 1
+pq_step=0
 stage() {
-  progress "STEP $(/bin/date -t) $*"
+  pq_step=$((pq_step + 1))
+  progress "Step $pq_step  $*"
   sync || pq_abort "Stage sync failed. Keep power on."
 }
-echo "PQ Patches rc.5 | Diagnostics v3"
+echo "PQ Patches rc.6 | Diagnostics v3"
 pq_history
 if [ "$action" = diagnose ] && [ -e /tsd/var/pq-patches.lock ]; then
   lock_seen=yes

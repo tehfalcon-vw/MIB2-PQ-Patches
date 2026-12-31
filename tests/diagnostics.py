@@ -68,6 +68,30 @@ with tempfile.TemporaryDirectory() as temp:
         run("install", 0)
         assert calls.read_text().splitlines() == ["request"] * n
 
+    if '--joint' in sys.argv:
+        prefix = ('awk:1:SignalAction:libsigsevfix.so.1@sigaction+0x44(0x000037e8):'
+                  'SignalAction_2(pid=0, sigstub=1019c34, signo=')
+        pair = (prefix + '11, act=ffb80, oact=ffb80) denied\n' +
+                prefix + '10, act=ffb80, oact=ffb80) allowed\n')
+        trace = (pair + pair.replace('ffb80', 'ffb90')) * 66
+        def replay(data, code=1, profile='US-nav', worker=success):
+            (here / 'trace').write_bytes(data.encode())
+            (here / 'pq_main.sh').write_text(
+                f'echo Selected {profile}\ncat trace >&2\n' + worker)
+            run('install', code)
+            assert calls.read_text().splitlines() == ['request'] * (2 if code else 3)
+        for bad in (pair[:-1], pair.splitlines(True)[0], pair + 'unknown\n',
+                    pair.replace('allowed', 'denied'), pair.replace('awk:', 'cp:'),
+                    pair + '\x00', pair + '\n', pair.replace('ffb80', 'abcd0')):
+            replay(bad)
+        replay(pair, profile='EU-nav')
+        replay(pair, worker=success.replace('NAV', 'PLUS'))
+        replay(pair, worker='echo WARNING\n' + success)
+        replay(pair, code=7, worker=success + 'exit 7')
+        replay(trace, code=0)
+        saved = list((here / 'PQ-Patches-Logs').glob('*/install.stderr'))
+        assert sorted(p.read_text() for p in saved) == [pair, trace]
+
     (here / "history").write_text(
         "123 sal: off after repeated crashes, strikes 3\n"
         "124 dots: restored originals\n125 unrelated: private\n")
@@ -79,3 +103,22 @@ with tempfile.TemporaryDirectory() as temp:
     assert "boot-loops=2" in out and "strikes 3" in out and "private" not in out
     assert out.index("120 hmi") < out.index("124 dots")
 print("PASS: unique logs, exit status, unwritable log directory, history, counters and install-only reboot gate")
+
+if "--joint" in sys.argv:
+    main = (scripts / "pq_main.sh").read_text()
+    functions = main[main.index("progress() {"):main.index("pq_abort() {")]
+    functions += main[main.index("pq_step=0"):main.index('echo "PQ Patches rc.6')]
+    for action, count in (("install", 6), ("restore", 3)):
+        script = 'exec 3>&2; PQ_SCREEN=yes; sync() { :; }\n' + functions
+        script += 'stage "Check"\n' * count
+        result = subprocess.run(["/bin/ksh", "-c", script, action], text=True,
+                                capture_output=True, check=True)
+        expected = "".join(f"Step {i}  Check\n" for i in range(1, count+1))
+        assert result.stdout == result.stderr == expected, result
+    assert "/bin/date" not in functions
+    failed = subprocess.run(["/bin/ksh", "-c", 'exec 3>&2; PQ_SCREEN=yes; '
+                             'sync() { return 1; }; pq_abort() { exit 17; }\n'
+                             + functions + 'stage "Check"\nstage "Next"'],
+                            capture_output=True, text=True)
+    assert failed.returncode == 17 and failed.stdout == failed.stderr == "Step 1  Check\n"
+    print("PASS consecutive screen and log steps and abort on sync failure")

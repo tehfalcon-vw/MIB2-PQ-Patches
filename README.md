@@ -1,13 +1,27 @@
 # PQ Patches
 
-**1.0.0-rc.5 · Experimental prerelease for Volkswagen MIB2 Standard PQ (Technisat/Preh)**
+**1.0.0-rc.6 · Experimental prerelease for Volkswagen MIB2 Standard PQ (Technisat/Preh)**
 
-[Combined installer](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.5/PQ-Patches-1.0.0-rc.5-Combined.zip) · [Emergency card](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.5/PQ-Patches-1.0.0-rc.5-Emergency.zip) · [Checksums](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.5/SHA256SUMS.txt) · [Uninstall and recovery](#uninstall-and-recovery)
+[Combined installer](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.6/PQ-Patches-1.0.0-rc.6-Combined.zip) · [Emergency card](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.6/PQ-Patches-1.0.0-rc.6-Emergency.zip) · [Checksums](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.6/SHA256SUMS.txt) · [Uninstall and recovery](#uninstall-and-recovery)
 
 **Toolbox prerequisite** — Install [MIB STD2 Toolbox](https://github.com/olli991/mib-std2-pq-zr-toolbox) on the radio first. Start with a FAT32 SD card already prepared with Toolbox, then add PQ Patches to that card. The installer card must have a `toolbox/` folder at its root. PQ Patches includes only a detection file in that folder.
 
 > [!WARNING]
 > **Remove existing CarPlay, Android Auto, Bluetooth and skin patches first.** This includes AAtoKombi, standalone WirelessBridge, Bluetooth cover art and custom skins. The checks cannot detect every modification, especially Bluetooth module changes. A pass cannot establish that the module is stock. Before copying the new menu or installing PQ Patches, use the previous patch’s own uninstall or restore procedure to return affected files to stock. Keep the original recovery card and backups. For R4 or an earlier PQ Patches version, see [existing installations](#existing-installations). If you cannot confirm a clean restore, stop before installing.
+
+## Choose an install option
+
+One **Combined** ZIP contains both choices. After Diagnostics, select **one** menu entry. Each installs the full patch set for the detected radio and requests a restart on success.
+
+| Menu entry | When to choose it |
+|---|---|
+| **Install standard - keep factory camera** | All six profiles. Keeps the factory camera behavior and warnings. Choose this for CN, RoA, cars with parking assistance or if unsure. |
+| **Install + camera fix (mutes ParkPilot)** | US or EU P0478T NAV and PLUS only. The menu is shared. Unsupported profiles refuse this choice before installation. |
+
+> [!WARNING]
+> Only use the camera option with a low rear camera powered in reverse and **no parking sensors or parking assistance**. It requests immediate closure of the native view when leaving reverse. From the first reverse selection it can mute **genuine ParkPilot failures** for the ignition cycle. A lost feed can leave a blank screen. The installer checks firmware, not vehicle equipment. It does not change coding or camera power.
+
+To switch options or upgrade from rc.5, restore with the original card first. A working installation needs no reinstall just for the progress display. See [camera testing and limitations](Camera/REGIONAL.md).
 
 ## Features
 
@@ -38,7 +52,7 @@ Check the **full train** in Service Mode. These are the only supported combinati
 | `MST2_CN_VW_PQ_P0478T` | NAV | H29.319.93 | Both | Factory dots preserved | WirelessBridge |
 | `MST2_RoA_VW_PQ_P0475T` | PLUS | H29.319.76 | Both | RoA-specific CN dots | No |
 
-CN PLUS and RoA NAV are unsupported. The supplied firmware packages did not contain those variants. Delphi, Harman, ZR, other regions and other trains are outside this release. **All PLUS and wireless profiles are experimental.** A US NAV owner reported success with an earlier R4 build and dots. That report does not validate rc.5. See [test scope and results](Regions/combined/VALIDATION.md).
+CN PLUS and RoA NAV are unsupported. The supplied firmware packages did not contain those variants. Delphi, Harman, ZR, other regions and other trains are outside this release. **All PLUS and wireless profiles are experimental.** A US NAV owner reported success with an earlier R4 build and dots. That report does not validate rc.6. See [test scope and results](Regions/combined/VALIDATION.md).
 
 ## Existing installations
 
@@ -46,22 +60,22 @@ Do not copy the new menu over R4, an earlier release or another patch. You may l
 
 ## Prepare two cards
 
-1. **Installer** — Use a clean copy of your prepared FAT32 Toolbox SD, one per radio. Extract the **Combined** release ZIP at the root. Merge matching folders, preserving the Toolbox files. On macOS avoid Replace. GitHub source archives and the legacy `SD/` tree are incomplete installers.
-2. **Check the layout** — `toolbox/`, `custom/`, `PQPlus/`, `PQDots/` and `PQRegions/` must be side by side. Check for `custom/greenmenu/mst2-cluster-nav.esd`. Keep all regions together. Do not copy another radio’s backups.
+1. **Installer** — Use a clean copy of your prepared FAT32 Toolbox SD, one per radio. Extract the **Combined** ZIP at the root. Merge matching folders, preserving the Toolbox files. On macOS avoid Replace. GitHub source archives and the legacy `SD/` tree are incomplete installers.
+2. **Check the layout** — `toolbox/`, `custom/`, `PQPlus/`, `PQDots/`, `PQCamera/` and `PQRegions/` must be side by side. Check for `custom/greenmenu/mst2-cluster-nav.esd`. Keep all regions together. Do not copy another radio’s backups.
 3. **Emergency** — Extract only the **Emergency** ZIP onto a separate blank FAT32 card. Confirm both empty files are at the root, `mst2-cluster-nav-disable` and `pq0478-dots-restore`. Keep it out during normal use.
 4. Verify the two ZIPs against the release checksums. Keep the installer, its logs and its backups together for the lifetime of the patch.
 
 ## Install
 
 1. While parked with stable power, disconnect other Toolbox media. Insert the installer in SD1. In Green Engineering Menu open **MIB STD2 Toolbox → Customization → GreenMenu → Copy custom Green Engineering Menu screens and scripts to unit**. Wait for completion and reopen the menu.
-2. Open **Customization → PQ_Patches**. Confirm **PQ Patches rc.5**. Choose **Diagnostics v3**. Check the region, variant and full train. Proceed only if the expected profile shows `PASS … ready for Install` and the report ends with `END diagnose exit=0`. Confirm any previous Bluetooth or skin changes have been removed.
-3. Select **Install permanently** once. The screen shows profile checks, backups, service registration, skin checks and activation. Keep power and SD connected throughout. A clean, verified installation requests one restart. Diagnostics and Uninstall never restart automatically.
+2. Open **Customization → PQ_Patches**. Confirm **PQ Patches rc.6**. Choose **Diagnostics v3**. Check the region, variant and full train. Proceed only if the expected profile shows `PASS … ready for Install` and the report ends with `END diagnose exit=0`. Confirm any previous Bluetooth or skin changes have been removed.
+3. Choose **Install standard** or **Install + camera fix** once. [Check eligibility first](#choose-an-install-option). Numbering starts at Step 1 for each install or restore run. The screen shows profile checks, backups, service registration, skin checks and activation. Keep power and SD connected throughout. A clean, verified installation requests one restart. Diagnostics and Uninstall never restart automatically.
 4. If the radio stays on, read the final lines and inspect `install.txt`. Do not force a restart, remove power or retry a write to clear a warning. If installation succeeds, test radio audio, factory navigation where available, both wired phone modes, navigation guidance, music and a second startup without the installer card.
 5. **EU and CN** — Enable the radio’s native Wi-Fi hotspot in access point only mode. Pair the phone via Bluetooth with USB disconnected. Check wireless Android Auto and then USB fallback. The installer adds a TCP 5288 rule for clients on the radio’s WLAN access point subnet. Use a private hotspot password. The scripts leave hotspot credentials alone.
 
 ## Uninstall and recovery
 
-Open **Customization → PQ_Patches → Uninstall / Restore** using the original matching installer SD. Keep stable power and the SD connected while it works. This removes PQ Patches and keeps Toolbox available.
+Open **Customization → PQ_Patches → Uninstall / Restore** using the original matching installer SD. Keep stable power and the SD connected while it works. Restore identifies the installed option automatically. This removes PQ Patches and keeps Toolbox available.
 
 | Radio | What to do |
 |---|---|
