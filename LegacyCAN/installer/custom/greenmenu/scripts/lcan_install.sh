@@ -12,7 +12,8 @@ lcan_check_version || exit 1
 lcan_check_unit || exit 1
 lcan_verify_manifest "$SRC" || exit 1
 
-echo "Step 2/5: Verifying live J5 M30 stock BL sites..."
+echo "Step 2/5: Stopping any running instance and verifying live J5 M30 BL sites..."
+[ -x "$LCAN_DIR/legacy_can_stop.sh" ] && "$LCAN_DIR/legacy_can_stop.sh" >/dev/null 2>&1 || true
 lcan_j5_check "$SRC/m30_bridge_j5" || { echo "FAIL: M30 check failed; nothing changed."; exit 1; }
 
 echo "Step 3/5: Copying LegacyCAN files to $LCAN_DIR..."

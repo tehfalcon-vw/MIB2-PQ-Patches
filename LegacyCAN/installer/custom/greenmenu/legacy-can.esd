@@ -8,7 +8,7 @@ screen LegacyCAN_Test Customization
 
 keyValue
     value   String sys 0x00000000 0
-    label   "LegacyCAN Test v5 | US 0478T NAV (BAP reflect + DDP pace)"
+    label   "LegacyCAN Test v6 | US 0478T NAV (warm-reboot takeover)"
     poll    0
 
 keyValue

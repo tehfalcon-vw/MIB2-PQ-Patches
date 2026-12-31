@@ -278,7 +278,9 @@ int main(int argc, char **argv) {
     return 3;
   }
 
-  // Single-instance guard: refuse to start a second daemon if one is already active.
+  // Single-instance guard: refuse to start a second daemon if one is already running on J5.
+  // Note: do NOT use shm->stat_ticks alone, because a warm i.MX6 reboot leaves the M30 hook
+  // ticking in RAM even when no J5 daemon is running.
   {
     int pfd = open(J5_PID_PATH, QNX_O_RDONLY);
     if (pfd >= 0) {
@@ -294,15 +296,6 @@ int main(int argc, char **argv) {
         cleanup_maps();
         return 5;
       }
-    }
-  }
-  if (hooked_ok && shm->magic == m30_bridge::SHM_MAGIC && shm->active == 1u) {
-    uint32_t t_before = shm->stat_ticks;
-    usleep(200000);
-    if (shm->stat_ticks != t_before) {
-      log_msg("M30BRIDGE ERROR: another instance is already active");
-      cleanup_maps();
-      return 5;
     }
   }
 
@@ -323,6 +316,18 @@ int main(int argc, char **argv) {
     }
   }
 
+  // If a previous boot left the M30 hook installed with no J5 daemon running,
+  // cleanly unpatch first so we always load our current m30_hook.bin and fresh Shm.
+  if (hooked_ok) {
+    shm->active = 0;
+    __asm__ volatile("dsb" ::: "memory");
+    for (const auto &s : m30_bridge::P0478T_NAV_SITES) {
+      write_bl(s.addr, m30_bridge::encodeThumbBl(s.addr, s.orig_target));
+    }
+    usleep(30000);
+    orig_ok = true;
+  }
+
   if (orig_ok) {
     memcpy(ptr_at(m30_bridge::CODE_ADDR), M30_HOOK_BIN, sizeof(M30_HOOK_BIN));
     m30_bridge::initShm(shm); // active = 0
@@ -331,9 +336,6 @@ int main(int argc, char **argv) {
       write_bl(s.addr, m30_bridge::encodeThumbBl(s.addr, s.hook_target));
     }
     // Publish active = 1 only AFTER code, shm, and all three BL hooks are written.
-    shm->active = 1;
-    __asm__ volatile("dsb" ::: "memory");
-  } else {
     shm->active = 1;
     __asm__ volatile("dsb" ::: "memory");
   }
