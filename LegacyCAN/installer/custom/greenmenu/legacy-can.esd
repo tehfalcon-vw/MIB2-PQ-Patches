@@ -8,7 +8,7 @@ screen LegacyCAN_Test Customization
 
 keyValue
     value   String sys 0x00000000 0
-    label   "LegacyCAN Test v9 | Cache early CarPlay Nav + hex log"
+    label   "LegacyCAN Test v10 | Clean 2-line Nav (no NAV header)"
     poll    0
 
 keyValue

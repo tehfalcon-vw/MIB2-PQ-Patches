@@ -203,8 +203,9 @@ class Session {
   char navLine2[AUDIO_LINE_MAX] = "Waiting route";
   char navDistanceText[AUDIO_LINE_MAX] = "";
   char navManeuverText[AUDIO_LINE_MAX] = "";
-  char navCurrentStreetText[AUDIO_LINE_MAX] = "";
-  char navNextStreetText[AUDIO_LINE_MAX] = "";
+  static constexpr uint8_t NAV_STREET_MAX = 33;
+  char navCurrentStreetText[NAV_STREET_MAX] = "";
+  char navNextStreetText[NAV_STREET_MAX] = "";
   uint8_t navManeuverMainElement = 0xFF;
   uint8_t navManeuverDirection = 0xFF;
   uint8_t navManeuverZLevel = 0xFF;
@@ -687,8 +688,7 @@ class Session {
     case DdpTarget::Navigation:
       if (currentNavArrowShape() != NavArrowShape::None) {
         offset =
-            appendDdpText(payload, offset, 0x30, 0x18,
-                          navDistanceText[0] != '\0' ? navDistanceText : "NAV");
+            appendDdpText(payload, offset, 0x30, 0x18, navDistanceText);
         offset = appendDdpText(payload, offset, 0x03, 0x34, navLine2);
       } else {
         offset = appendDdpText(payload, offset, 0x03, 0x18, navLine1);
@@ -1502,24 +1502,62 @@ class Session {
     return descriptor;
   }
 
-  void refreshNavLines() {
-    char topLine[AUDIO_LINE_MAX] = "NAV";
-    const char *top = topLine;
-    const char *bottom = "Waiting route";
-
-    if (navRouteActive) {
-      buildNavTopLine(navDistanceText, navManeuverText, topLine,
-                      sizeof(topLine));
-      if (navNextStreetText[0] != '\0') {
-        bottom = navNextStreetText;
-      } else if (navCurrentStreetText[0] != '\0') {
-        bottom = navCurrentStreetText;
-      } else {
-        bottom = "Guidance active";
+  static void wrapStreetTwoLines(const char *src, char *line1, uint8_t sz1,
+                                 char *line2, uint8_t sz2) {
+    line1[0] = '\0';
+    line2[0] = '\0';
+    if (!src || src[0] == '\0' || sz1 < 2 || sz2 < 2) return;
+    const size_t max1 = sz1 - 1;
+    const size_t len = strlen(src);
+    if (len <= max1) {
+      memcpy(line1, src, len + 1);
+      return;
+    }
+    size_t split = max1;
+    for (size_t i = max1; i > 0; i--) {
+      if (src[i] == ' ') {
+        split = i;
+        break;
       }
     }
+    memcpy(line1, src, split);
+    line1[split] = '\0';
+    const char *rest = src + split;
+    while (*rest == ' ') rest++;
+    const size_t rlen = strlen(rest);
+    const size_t max2 = static_cast<size_t>(sz2 - 1);
+    const size_t copy2 = rlen < max2 ? rlen : max2;
+    memcpy(line2, rest, copy2);
+    line2[copy2] = '\0';
+  }
 
-    setNavLines(top, bottom);
+  void refreshNavLines() {
+    char topLine[AUDIO_LINE_MAX] = "";
+    char bottomLine[AUDIO_LINE_MAX] = "";
+
+    if (navRouteActive) {
+      const char *street = navNextStreetText[0] != '\0'
+                               ? navNextStreetText
+                               : navCurrentStreetText;
+      if (navDistanceText[0] != '\0' || navManeuverText[0] != '\0') {
+        buildNavTopLine(navDistanceText, navManeuverText, topLine,
+                        sizeof(topLine));
+        copyAudioLine(bottomLine, street[0] != '\0' ? street : "Guidance active");
+      } else if (navNextStreetText[0] != '\0' && navCurrentStreetText[0] != '\0' &&
+                 strcmp(navNextStreetText, navCurrentStreetText) != 0) {
+        copyAudioLine(topLine, navNextStreetText);
+        copyAudioLine(bottomLine, navCurrentStreetText);
+      } else if (street[0] != '\0') {
+        wrapStreetTwoLines(street, topLine, sizeof(topLine), bottomLine,
+                           sizeof(bottomLine));
+      } else {
+        copyAudioLine(topLine, "Guidance active");
+      }
+    } else {
+      copyAudioLine(topLine, "Waiting route");
+    }
+
+    setNavLines(topLine, bottomLine);
   }
 
   void formatNavManeuver(uint8_t mainElement, uint8_t direction, char *out,
@@ -1695,7 +1733,7 @@ class Session {
       return true;
     }
 
-    char street[AUDIO_LINE_MAX] = {};
+    char street[NAV_STREET_MAX] = {};
     if (!copyBapAsciiField(frame.data, frame.len, 1, frame.data[0], street,
                            sizeof(street))) {
       return true;
@@ -1703,7 +1741,10 @@ class Session {
 
     char *target = frame.port == 20 ? navNextStreetText : navCurrentStreetText;
     if (strcmp(street, target) != 0) {
-      copyAudioLine(target, street);
+      const size_t slen = strlen(street);
+      const size_t copyLen = slen < (NAV_STREET_MAX - 1) ? slen : (NAV_STREET_MAX - 1);
+      memcpy(target, street, copyLen);
+      target[copyLen] = '\0';
       if (navRouteActive) refreshNavLines();
     }
     return true;
