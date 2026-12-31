@@ -39,6 +39,25 @@ if [ -x /net/J5/tmp/m30_bridge_j5 ]; then
   echo "status rc=$?"
 fi
 
+if [ -f /net/J5/tmp/m30_bridge_diag.txt ]; then
+  echo "--- J5 DDP Session Diag ---"
+  cat /net/J5/tmp/m30_bridge_diag.txt
+fi
+
+if [ -f /net/J5/tmp/legacy_can.bap ]; then
+  echo "--- BAP stream file ---"
+  ls -l /net/J5/tmp/legacy_can.bap
+else
+  echo "BAP stream file: NOT FOUND (/net/J5/tmp/legacy_can.bap)"
+fi
+
+if [ -f /tmp/legacy_can_java.log ]; then
+  echo "--- Java Bridge Log ---"
+  tail -n 10 /tmp/legacy_can_java.log
+else
+  echo "Java Bridge Log: NOT FOUND (Bundle 59 may not have started)"
+fi
+
 if [ -f /tmp/legacy_can.log ]; then
   echo "--- Last 10 lines of /tmp/legacy_can.log ---"
   tail -n 10 /tmp/legacy_can.log

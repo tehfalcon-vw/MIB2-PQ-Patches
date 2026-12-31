@@ -21,7 +21,9 @@ import java.util.Vector;
  */
 public final class LegacyCanBapBridge implements InvocationHandler, Runnable {
     private static final String DEFAULT_BAP_PATH = "/net/J5/tmp/legacy_can.bap";
+    private static final String JAVA_LOG_PATH = "/tmp/legacy_can_java.log";
     private static final long MAX_FILE_BYTES = 65536L;
+    private int emitCount;
 
     private final String bapPath;
     private volatile boolean stopped;
@@ -66,15 +68,41 @@ public final class LegacyCanBapBridge implements InvocationHandler, Runnable {
         }
     }
 
+    public static void logLine(String msg) {
+        FileOutputStream fos = null;
+        try {
+            File f = new File(JAVA_LOG_PATH);
+            boolean append = f.exists() && f.length() < 8192L;
+            fos = new FileOutputStream(f, append);
+            fos.write(msg.concat("\n").getBytes());
+            fos.flush();
+        } catch (Throwable ignored) {
+        } finally {
+            if (fos != null) {
+                try { fos.close(); } catch (Throwable ignored) {}
+            }
+        }
+    }
+
     public void run() {
+        logLine("BRIDGE_THREAD_START path=".concat(bapPath));
         for (int attempt = 0; !stopped && attempt < 180; attempt++) {
             try {
                 if (attachDispatcher()) {
                     System.out.println("LEGACY-BAP-ATTACHED ".concat(bapPath));
+                    logLine("ATTACHED both 49+50 attempt=".concat(String.valueOf(attempt)));
                     return;
                 }
             } catch (Throwable t) {
                 t.printStackTrace();
+                if (attempt == 0 || attempt == 10 || attempt == 30) {
+                    logLine("ATTACH_ERR attempt=".concat(String.valueOf(attempt)).concat(" ").concat(String.valueOf(t)));
+                }
+            }
+            if (attempt == 5 || attempt == 30) {
+                logLine("POLL attempt=".concat(String.valueOf(attempt))
+                        .concat(" a49=").concat(String.valueOf(attached49))
+                        .concat(" a50=").concat(String.valueOf(attached50)));
             }
             try {
                 Thread.sleep(1000L);
@@ -82,6 +110,7 @@ public final class LegacyCanBapBridge implements InvocationHandler, Runnable {
                 return;
             }
         }
+        logLine("ATTACH_TIMEOUT a49=".concat(String.valueOf(attached49)).concat(" a50=").concat(String.valueOf(attached50)));
     }
 
     private static Field findField(Class type, String name) throws NoSuchFieldException {
@@ -231,7 +260,17 @@ public final class LegacyCanBapBridge implements InvocationHandler, Runnable {
                 fos.write(hdr);
                 fos.write(data);
                 fos.flush();
-            } catch (Throwable ignored) {
+                emitCount++;
+                if (emitCount <= 5 || (emitCount % 50) == 0) {
+                    logLine("EMIT #".concat(String.valueOf(emitCount))
+                            .concat(" u=").concat(String.valueOf(unit))
+                            .concat(" p=").concat(String.valueOf(port))
+                            .concat(" len=").concat(String.valueOf(data.length)));
+                }
+            } catch (Throwable t) {
+                if (emitCount == 0) {
+                    logLine("EMIT_ERR ".concat(String.valueOf(t)));
+                }
             } finally {
                 if (fos != null) {
                     try { fos.close(); } catch (Throwable ignored) {}

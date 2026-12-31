@@ -12,6 +12,7 @@ public final class LegacyCanStandaloneActivator implements BundleActivator {
     private LegacyCanBapBridge bridge;
 
     public void start(BundleContext ctx) throws Exception {
+        LegacyCanBapBridge.logLine("STANDALONE_ACTIVATOR_START");
         bridge = new LegacyCanBapBridge();
         bridge.start();
     }

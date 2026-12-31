@@ -89,6 +89,7 @@ struct BapFileTailer {
   long offset = 0;
   uint8_t buf[512]{};
   unsigned len = 0;
+  uint32_t recs = 0;
 
   void poll(legacy::Session &session, uint32_t now) {
     int fd = open(path, QNX_O_RDONLY);
@@ -129,6 +130,7 @@ struct BapFileTailer {
       }
       if (pos + 4u + plen > len) break;
       session.observeProperty(now, unit, port, buf + pos + 4, plen);
+      recs++;
       pos += 4u + plen;
     }
     if (pos > 0) {
@@ -346,6 +348,10 @@ int main(int argc, char **argv) {
 
   uint32_t batch_start = t0;
   unsigned batch_idx = 0;
+  uint32_t last_diag_ms = t0;
+  m30_bridge::CanFrame last_rx{};
+  m30_bridge::CanFrame last_tx{};
+  bool has_rx = false, has_tx = false;
 
   while (!g_stop) {
     const uint32_t now = monotonic_ms();
@@ -359,6 +365,8 @@ int main(int argc, char **argv) {
       m30_bridge::CanFrame mf = shm->rx_ring[tail & m30_bridge::RING_MASK];
       __asm__ volatile("dmb" ::: "memory");
       shm->rx_tail = tail + 1u;
+      last_rx = mf;
+      has_rx = true;
       legacy::Frame f{mf.id, mf.dlc, {}};
       memcpy(f.buf, mf.data, 8);
       g_session.observe(now, f);
@@ -382,6 +390,8 @@ int main(int argc, char **argv) {
       dst.is_ext = 0;
       dst.dlc = f.len;
       memcpy(dst.data, f.buf, 8);
+      last_tx = dst;
+      has_tx = true;
       __asm__ volatile("dmb" ::: "memory");
       shm->tx_head = head + 1u;
     }
@@ -395,6 +405,39 @@ int main(int argc, char **argv) {
       g_session.overflow = false;
       batch_idx = 0;
       g_session.start(now);
+    }
+
+    if ((now - last_diag_ms) >= 2000u) {
+      last_diag_ms = now;
+      int dfd = open("/tmp/m30_bridge_diag.txt", QNX_O_WRONLY | QNX_O_CREAT | QNX_O_TRUNC, 0644);
+      if (dfd >= 0) {
+        char dbuf[256];
+        const auto d = g_session.diag();
+        int dn = snprintf(
+            dbuf, sizeof(dbuf),
+            "ddpState=%u tgt=%u en=%u hid=%u val=%u visA=%u visN=%u navAct=%u bapRecs=%u\n"
+            "lastRX=%03x[%u]:%02x%02x%02x%02x%02x%02x%02x%02x\n"
+            "lastTX=%03x[%u]:%02x%02x%02x%02x%02x%02x%02x%02x\n",
+            static_cast<unsigned>(d.state),
+            static_cast<unsigned>(d.target),
+            d.enabled ? 1u : 0u,
+            d.hidden ? 1u : 0u,
+            d.valid ? 1u : 0u,
+            g_session.audioVisible() ? 1u : 0u,
+            g_session.navVisible() ? 1u : 0u,
+            d.navActive ? 1u : 0u,
+            static_cast<unsigned>(g_tailer.recs),
+            has_rx ? static_cast<unsigned>(last_rx.id) : 0u,
+            has_rx ? static_cast<unsigned>(last_rx.dlc) : 0u,
+            last_rx.data[0], last_rx.data[1], last_rx.data[2], last_rx.data[3],
+            last_rx.data[4], last_rx.data[5], last_rx.data[6], last_rx.data[7],
+            has_tx ? static_cast<unsigned>(last_tx.id) : 0u,
+            has_tx ? static_cast<unsigned>(last_tx.dlc) : 0u,
+            last_tx.data[0], last_tx.data[1], last_tx.data[2], last_tx.data[3],
+            last_tx.data[4], last_tx.data[5], last_tx.data[6], last_tx.data[7]);
+        if (dn > 0) (void)write(dfd, dbuf, static_cast<unsigned>(dn));
+        close(dfd);
+      }
     }
 
     usleep(20000);

@@ -8,7 +8,7 @@ screen LegacyCAN_Test Customization
 
 keyValue
     value   String sys 0x00000000 0
-    label   "LegacyCAN Test v3 | US 0478T NAV (no 0x55080000 poke)"
+    label   "LegacyCAN Test v4 | US 0478T NAV (+ DDP/Java diag)"
     poll    0
 
 keyValue

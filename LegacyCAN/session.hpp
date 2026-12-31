@@ -1996,6 +1996,18 @@ public:
     return ddpRenderedPageValid && ddpState == DdpState::Ready &&
            ddpRenderedTarget == DdpTarget::Audio && !navRouteActive;
   }
+  struct Diag {
+    uint8_t state;
+    uint8_t target;
+    bool enabled;
+    bool hidden;
+    bool valid;
+    bool navActive;
+  };
+  Diag diag() const {
+    return Diag{static_cast<uint8_t>(ddpState), static_cast<uint8_t>(ddpTarget),
+                ddpEnabled, pageHidden, ddpRenderedPageValid, navRouteActive};
+  }
   void observe(uint32_t t, const Frame &f) {
     now = t;
     if (overflow || f.len > 8 || f.len == 0)
