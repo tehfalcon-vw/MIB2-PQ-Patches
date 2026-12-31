@@ -83,15 +83,15 @@ uint32_t monotonic_ms() {
 }
 
 // Binary BAP property stream from i.MX6 (/net/J5/tmp/legacy_can.bap):
-// Record format: [0xBA, unit (49/50), port, len (1..72), data[len]]
+// Record format: [0xBA, unit (49/50), port, len (1..240), data[len]]
 struct BapFileTailer {
   const char *path = "/tmp/legacy_can.bap";
   long offset = 0;
-  uint8_t buf[512]{};
+  uint8_t buf[1024]{};
   unsigned len = 0;
   uint32_t recs = 0;
 
-  void poll(legacy::Session &session, uint32_t now) {
+  void poll(legacy::Session &aud, legacy::Session &nav, uint32_t now) {
     int fd = open(path, QNX_O_RDONLY);
     if (fd < 0) return;
     long sz = lseek(fd, 0, QNX_SEEK_END);
@@ -124,12 +124,13 @@ struct BapFileTailer {
       uint8_t unit = buf[pos + 1];
       uint8_t port = buf[pos + 2];
       uint8_t plen = buf[pos + 3];
-      if (plen == 0u || plen > 72u) {
+      if (plen == 0u || plen > 240u) {
         pos++;
         continue;
       }
       if (pos + 4u + plen > len) break;
-      session.observeProperty(now, unit, port, buf + pos + 4, plen);
+      if (unit == 49u) aud.observeProperty(now, unit, port, buf + pos + 4, plen);
+      else if (unit == 50u) nav.observeProperty(now, unit, port, buf + pos + 4, plen);
       recs++;
       pos += 4u + plen;
     }
@@ -140,9 +141,10 @@ struct BapFileTailer {
   }
 };
 
-// Keep session in static BSS and construct explicitly in main() so we have
-// zero reliance on C++ .init_array constructors under minimal QNX crt1.
-alignas(legacy::Session) uint8_t g_session_buf[sizeof(legacy::Session)];
+// Keep dual sessions (Audio 0x680/0x681 + Nav 0x682/0x683) in static BSS and
+// construct explicitly in main() (no reliance on .init_array under minimal QNX crt1).
+alignas(legacy::Session) uint8_t g_audio_buf[sizeof(legacy::Session)];
+alignas(legacy::Session) uint8_t g_nav_buf[sizeof(legacy::Session)];
 BapFileTailer g_tailer;
 
 } // namespace
@@ -343,30 +345,41 @@ int main(int argc, char **argv) {
   signal(QNX_SIGINT, on_signal);
   signal(QNX_SIGTERM, on_signal);
 
-  legacy::Session &g_session = *new (g_session_buf) legacy::Session();
+  legacy::Session &g_audio = *new (g_audio_buf) legacy::Session();
+  legacy::Session &g_nav = *new (g_nav_buf) legacy::Session();
+  g_audio.setChannelMode(legacy::Session::ChannelMode::AudioOnly);
+  g_nav.setChannelMode(legacy::Session::ChannelMode::NavOnly);
   const uint32_t t0 = monotonic_ms();
-  g_session.start(t0);
+  g_audio.start(t0);
+  g_nav.start(t0);
   log_msg("M30BRIDGE RUNNING");
 
-  uint32_t batch_start = t0;
-  unsigned batch_idx = 0;
+  struct ChannelRunner {
+    legacy::Session *sess;
+    uint32_t batch_start;
+    unsigned batch_idx;
+    uint32_t disabled_since_ms;
+    bool auto_restart;
+  };
+  ChannelRunner runners[2] = {
+      {&g_audio, t0, 0, 0, true},
+      {&g_nav, t0, 0, 0, false},
+  };
+
   uint32_t last_diag_ms = t0;
-  uint32_t disabled_since_ms = 0;
   m30_bridge::CanFrame last_rx{};
   m30_bridge::CanFrame last_tx{};
   bool has_rx = false, has_tx = false;
-  uint8_t state_hist[16]{};
-  unsigned state_hist_len = 0;
-  uint8_t last_state = 255;
 
   while (!g_stop) {
     const uint32_t now = monotonic_ms();
     if (max_ms && (now - t0) >= max_ms) break;
 
-    const bool had_batch = (g_session.count > 0);
-    g_tailer.poll(g_session, now);
+    const bool had_aud_batch = (g_audio.count > 0);
+    const bool had_nav_batch = (g_nav.count > 0);
+    g_tailer.poll(g_audio, g_nav, now);
 
-    // Drain 0x681/0x683 DDP replies captured by M30 ISR.
+    // Drain 0x681 (Audio) and 0x683 (Nav) DDP replies captured by M30 ISR.
     while (shm->rx_tail != shm->rx_head) {
       uint32_t tail = shm->rx_tail;
       m30_bridge::CanFrame mf = shm->rx_ring[tail & m30_bridge::RING_MASK];
@@ -376,105 +389,91 @@ int main(int argc, char **argv) {
       has_rx = true;
       legacy::Frame f{mf.id, mf.dlc, {}};
       memcpy(f.buf, mf.data, 8);
-      g_session.observe(now, f);
+      if (mf.id == 0x681u) g_audio.observe(now, f);
+      else if (mf.id == 0x683u) g_nav.observe(now, f);
     }
 
-    if (!had_batch && g_session.count > 0) {
-      batch_start = now;
-      batch_idx = 0;
+    if (!had_aud_batch && g_audio.count > 0) {
+      runners[0].batch_start = now;
+      runners[0].batch_idx = 0;
+    }
+    if (!had_nav_batch && g_nav.count > 0) {
+      runners[1].batch_start = now;
+      runners[1].batch_idx = 0;
     }
 
-    shm->audio_page_active = (g_session.audioVisible() || g_session.navVisible()) ? 1u : 0u;
+    // MFL Up/Down translates on BOTH MFD Audio page and MFD Nav page.
+    shm->audio_page_active = (g_audio.audioVisible() || g_nav.navVisible()) ? 1u : 0u;
 
-    if (!g_session.count) {
-      g_session.tick(now);
-      batch_start = now;
-      batch_idx = 0;
-    }
+    for (unsigned ci = 0; ci < 2; ci++) {
+      auto &r = runners[ci];
+      auto &s = *r.sess;
 
-    // Track state transitions for diagnostics and auto-retry if stuck-timeout disabled DDP.
-    {
-      const auto d = g_session.diag();
-      if (d.state != last_state) {
-        last_state = d.state;
-        if (state_hist_len < 16) {
-          state_hist[state_hist_len++] = d.state;
-        } else {
-          memmove(state_hist, state_hist + 1, 15);
-          state_hist[15] = d.state;
-        }
+      if (!s.count) {
+        s.tick(now);
+        r.batch_start = now;
+        r.batch_idx = 0;
       }
-      if (!d.enabled) {
-        if (disabled_since_ms == 0) disabled_since_ms = now;
-        else if ((now - disabled_since_ms) >= 10000u) {
-          disabled_since_ms = 0;
-          g_session.drained();
-          batch_idx = 0;
-          g_session.start(now);
-          batch_start = now;
+
+      const auto d = s.diag();
+      if (r.auto_restart && !d.enabled) {
+        if (r.disabled_since_ms == 0) r.disabled_since_ms = now;
+        else if ((now - r.disabled_since_ms) >= 10000u) {
+          r.disabled_since_ms = 0;
+          s.drained();
+          r.batch_idx = 0;
+          s.start(now);
+          r.batch_start = now;
         }
       } else {
-        disabled_since_ms = 0;
+        r.disabled_since_ms = 0;
       }
-    }
 
-    while (batch_idx < g_session.count &&
-           (now - batch_start) >= g_session.pending[batch_idx].afterMs) {
-      if ((shm->tx_head - shm->tx_tail) >= m30_bridge::RING_SIZE) break;
-      const auto &f = g_session.pending[batch_idx++].frame;
-      uint32_t head = shm->tx_head;
-      m30_bridge::CanFrame &dst = shm->tx_ring[head & m30_bridge::RING_MASK];
-      dst.id = f.id;
-      dst.is_ext = 0;
-      dst.dlc = f.len;
-      memcpy(dst.data, f.buf, 8);
-      last_tx = dst;
-      has_tx = true;
-      __asm__ volatile("dmb" ::: "memory");
-      shm->tx_head = head + 1u;
-    }
-    if (g_session.count && batch_idx == g_session.count) {
-      g_session.drained();
-      batch_idx = 0;
-    }
-
-    if (g_session.overflow) {
-      g_session.drained();
-      g_session.overflow = false;
-      batch_idx = 0;
-      g_session.start(now);
-      batch_start = now;
+      while (r.batch_idx < s.count &&
+             (now - r.batch_start) >= s.pending[r.batch_idx].afterMs) {
+        if ((shm->tx_head - shm->tx_tail) >= m30_bridge::RING_SIZE) break;
+        const auto &f = s.pending[r.batch_idx++].frame;
+        uint32_t head = shm->tx_head;
+        m30_bridge::CanFrame &dst = shm->tx_ring[head & m30_bridge::RING_MASK];
+        dst.id = f.id;
+        dst.is_ext = 0;
+        dst.dlc = f.len;
+        memcpy(dst.data, f.buf, 8);
+        last_tx = dst;
+        has_tx = true;
+        __asm__ volatile("dmb" ::: "memory");
+        shm->tx_head = head + 1u;
+      }
+      if (s.count && r.batch_idx == s.count) {
+        s.drained();
+        r.batch_idx = 0;
+      }
+      if (s.overflow) {
+        s.drained();
+        s.overflow = false;
+        r.batch_idx = 0;
+        s.start(now);
+        r.batch_start = now;
+      }
     }
 
     if ((now - last_diag_ms) >= 2000u) {
       last_diag_ms = now;
       int dfd = open("/tmp/m30_bridge_diag.txt", QNX_O_WRONLY | QNX_O_CREAT | QNX_O_TRUNC, 0644);
       if (dfd >= 0) {
-        char hbuf[64]{};
-        unsigned hp = 0;
-        for (unsigned i = 0; i < state_hist_len && hp + 4 < sizeof(hbuf); i++) {
-          int hn = snprintf(hbuf + hp, sizeof(hbuf) - hp, i ? ",%u" : "%u",
-                            static_cast<unsigned>(state_hist[i]));
-          if (hn > 0) hp += static_cast<unsigned>(hn);
-        }
         char dbuf[320];
-        const auto d = g_session.diag();
-        int dn = snprintf(
+        const auto da = g_audio.diag();
+        const auto dn = g_nav.diag();
+        int n = snprintf(
             dbuf, sizeof(dbuf),
-            "ddpState=%u tgt=%u en=%u hid=%u val=%u visA=%u visN=%u navAct=%u bapRecs=%u\n"
-            "hist=%s\n"
+            "aud(st=%u en=%u hid=%u vis=%u) nav(st=%u en=%u hid=%u vis=%u act=%u) bap=%u\n"
             "lastRX=%03x[%u]:%02x%02x%02x%02x%02x%02x%02x%02x\n"
             "lastTX=%03x[%u]:%02x%02x%02x%02x%02x%02x%02x%02x\n",
-            static_cast<unsigned>(d.state),
-            static_cast<unsigned>(d.target),
-            d.enabled ? 1u : 0u,
-            d.hidden ? 1u : 0u,
-            d.valid ? 1u : 0u,
-            g_session.audioVisible() ? 1u : 0u,
-            g_session.navVisible() ? 1u : 0u,
-            d.navActive ? 1u : 0u,
+            static_cast<unsigned>(da.state), da.enabled ? 1u : 0u, da.hidden ? 1u : 0u,
+            g_audio.audioVisible() ? 1u : 0u,
+            static_cast<unsigned>(dn.state), dn.enabled ? 1u : 0u, dn.hidden ? 1u : 0u,
+            g_nav.navVisible() ? 1u : 0u, dn.navActive ? 1u : 0u,
             static_cast<unsigned>(g_tailer.recs),
-            hbuf,
             has_rx ? static_cast<unsigned>(last_rx.id) : 0u,
             has_rx ? static_cast<unsigned>(last_rx.dlc) : 0u,
             last_rx.data[0], last_rx.data[1], last_rx.data[2], last_rx.data[3],
@@ -483,7 +482,7 @@ int main(int argc, char **argv) {
             has_tx ? static_cast<unsigned>(last_tx.dlc) : 0u,
             last_tx.data[0], last_tx.data[1], last_tx.data[2], last_tx.data[3],
             last_tx.data[4], last_tx.data[5], last_tx.data[6], last_tx.data[7]);
-        if (dn > 0) (void)write(dfd, dbuf, static_cast<unsigned>(dn));
+        if (n > 0) (void)write(dfd, dbuf, static_cast<unsigned>(n));
         close(dfd);
       }
     }

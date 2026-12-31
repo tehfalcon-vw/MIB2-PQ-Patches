@@ -8,7 +8,7 @@ screen LegacyCAN_Test Customization
 
 keyValue
     value   String sys 0x00000000 0
-    label   "LegacyCAN Test v6 | US 0478T NAV (warm-reboot takeover)"
+    label   "LegacyCAN Test v7 | Dual Audio+Nav + 240B CarPlay"
     poll    0
 
 keyValue

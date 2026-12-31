@@ -61,7 +61,7 @@ class Session {
   static constexpr uint32_t BAP_NAVI_CAN_ID = 0x67D;
   static constexpr uint32_t STEERING_BUTTON_CAN_ID = 0x5C1;
   static constexpr uint8_t BAP_RX_CHANNELS = 4;
-  static constexpr uint8_t BAP_PAYLOAD_MAX = 72;
+  static constexpr uint8_t BAP_PAYLOAD_MAX = 240;
   static constexpr uint8_t AUDIO_LINE_MAX = 17;
   static constexpr uint8_t STEERING_BUTTON_CLEAR = 0x00;
   static constexpr uint8_t STEERING_BUTTON_MFD_UP = 0x22;
@@ -116,6 +116,7 @@ class Session {
   };
 
   enum class DdpTarget : uint8_t { Audio, Navigation };
+  uint8_t channelMode = 0; // 0=SingleAuto, 1=AudioOnly, 2=NavOnly
 
   bool ddpEnabled = false;
   DdpTarget ddpTarget = DdpTarget::Audio;
@@ -748,6 +749,14 @@ class Session {
     if (!ddpEnabled) {
       return;
     }
+    if (channelMode == 1) {
+      selectDdpTarget(DdpTarget::Audio);
+      return;
+    }
+    if (channelMode == 2) {
+      selectDdpTarget(DdpTarget::Navigation);
+      return;
+    }
 
     const DdpTarget desiredTarget =
         navRouteActive ? DdpTarget::Navigation : DdpTarget::Audio;
@@ -945,6 +954,20 @@ class Session {
 
   void ddpTick() {
     const uint32_t now = millis();
+
+    if (channelMode == 2) {
+      if (navRouteActive && !ddpEnabled) {
+        ddpTarget = DdpTarget::Navigation;
+        ddpStart();
+      } else if (!navRouteActive && ddpEnabled) {
+        if (ddpState != DdpState::SendConnect) {
+          const uint8_t close[] = {0xa8};
+          sendDdpControl(close, 1);
+        }
+        ddpStop();
+        return;
+      }
+    }
 
     if (!ddpEnabled) {
       return;
@@ -1830,7 +1853,7 @@ class Session {
         copyAudioLine(audioLine1, secondField);
         changed = true;
       }
-    } else if (hasFirstField && hasStatusTail && !hasThirdField) {
+    } else if (hasFirstField && hasStatusTail && !hasSecondField && !hasThirdField) {
       if (strcmp(firstField, audioLine1) != 0 || audioLine2[0] != '\0' ||
           lastFrequencyText[0] != '\0') {
         setAudioLines(firstField, "");
@@ -1977,9 +2000,24 @@ public:
   Output pending[64]{};
   unsigned count = 0;
   bool overflow = false;
+  enum class ChannelMode : uint8_t { SingleAuto = 0, AudioOnly = 1, NavOnly = 2 };
+  void setChannelMode(ChannelMode mode) {
+    channelMode = static_cast<uint8_t>(mode);
+    if (mode == ChannelMode::AudioOnly) {
+      ddpTarget = DdpTarget::Audio;
+    } else if (mode == ChannelMode::NavOnly) {
+      ddpTarget = DdpTarget::Navigation;
+    }
+  }
   void start(uint32_t t) {
     coldStartMs = now = t;
-    ddpStart();
+    if (channelMode == 2) {
+      ddpTarget = DdpTarget::Navigation;
+      if (navRouteActive) ddpStart();
+      else ddpStop();
+    } else {
+      ddpStart();
+    }
   }
   void tick(uint32_t t) {
     if (!overflow) {
@@ -1993,7 +2031,7 @@ public:
   }
   bool navVisible() { return navPageActivelyShowing(); }
   bool audioVisible() const {
-    return ddpRenderedPageValid && ddpState == DdpState::Ready &&
+    return !pageHidden && ddpRenderedPageValid && ddpState == DdpState::Ready &&
            ddpRenderedTarget == DdpTarget::Audio && !navRouteActive;
   }
   struct Diag {

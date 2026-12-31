@@ -254,7 +254,7 @@ public final class LegacyCanBapBridge implements InvocationHandler, Runnable {
     }
 
     private void emitProperty(int unit, int port, byte[] data) {
-        if (data == null || data.length == 0 || data.length > 72) return;
+        if (data == null || data.length == 0 || data.length > 240) return;
         synchronized (fileLock) {
             FileOutputStream fos = null;
             try {
@@ -271,7 +271,7 @@ public final class LegacyCanBapBridge implements InvocationHandler, Runnable {
                 fos.write(data);
                 fos.flush();
                 emitCount++;
-                if (emitCount <= 5 || (emitCount % 50) == 0) {
+                if (emitCount <= 12 || (emitCount % 50) == 0 || (unit == 49 && port == 21 && data.length > 20)) {
                     logLine("EMIT #".concat(String.valueOf(emitCount))
                             .concat(" u=").concat(String.valueOf(unit))
                             .concat(" p=").concat(String.valueOf(port))
