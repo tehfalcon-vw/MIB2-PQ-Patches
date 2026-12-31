@@ -271,11 +271,19 @@ public final class LegacyCanBapBridge implements InvocationHandler, Runnable {
                 fos.write(data);
                 fos.flush();
                 emitCount++;
-                if (emitCount <= 12 || (emitCount % 50) == 0 || (unit == 49 && port == 21 && data.length > 20)) {
+                if (emitCount <= 12 || (emitCount % 50) == 0 || unit == 50 || (unit == 49 && port == 21 && data.length > 20)) {
+                    StringBuffer hx = new StringBuffer();
+                    int lim = data.length < 12 ? data.length : 12;
+                    for (int i = 0; i < lim; i++) {
+                        int b = data[i] & 0xFF;
+                        if (b < 16) hx.append('0');
+                        hx.append(Integer.toHexString(b));
+                    }
                     logLine("EMIT #".concat(String.valueOf(emitCount))
                             .concat(" u=").concat(String.valueOf(unit))
                             .concat(" p=").concat(String.valueOf(port))
-                            .concat(" len=").concat(String.valueOf(data.length)));
+                            .concat(" len=").concat(String.valueOf(data.length))
+                            .concat(" ").concat(hx.toString()));
                 }
             } catch (Throwable t) {
                 if (emitCount == 0) {

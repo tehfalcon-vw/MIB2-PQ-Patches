@@ -1655,14 +1655,6 @@ class Session {
       return false;
     }
 
-    if (!navRouteActive) {
-      if (navDistanceText[0] != '\0') {
-        copyAudioLine(navDistanceText, "");
-        refreshNavLines();
-      }
-      return true;
-    }
-
     char distance[AUDIO_LINE_MAX] = {};
     if (frame.port == 18) {
       // PQ NavSD fct 18 (DistanceToNextManeuver): uint32 LE distance + unit byte.
@@ -1679,7 +1671,7 @@ class Session {
     }
     if (strcmp(distance, navDistanceText) != 0) {
       copyAudioLine(navDistanceText, distance);
-      refreshNavLines();
+      if (navRouteActive) refreshNavLines();
     }
     return true;
   }
@@ -1698,12 +1690,8 @@ class Session {
           frame.port == 20 ? navNextStreetText : navCurrentStreetText;
       if (target[0] != '\0') {
         copyAudioLine(target, "");
-        refreshNavLines();
+        if (navRouteActive) refreshNavLines();
       }
-      return true;
-    }
-
-    if (!navRouteActive) {
       return true;
     }
 
@@ -1716,7 +1704,7 @@ class Session {
     char *target = frame.port == 20 ? navNextStreetText : navCurrentStreetText;
     if (strcmp(street, target) != 0) {
       copyAudioLine(target, street);
-      refreshNavLines();
+      if (navRouteActive) refreshNavLines();
     }
     return true;
   }
