@@ -8,7 +8,7 @@ screen LegacyCAN_Test Customization
 
 keyValue
     value   String sys 0x00000000 0
-    label   "LegacyCAN Test v7 | Dual Audio+Nav + 240B CarPlay"
+    label   "LegacyCAN Test v8 | Fix J9 bootclasspath w/ PQ Patches"
     poll    0
 
 keyValue

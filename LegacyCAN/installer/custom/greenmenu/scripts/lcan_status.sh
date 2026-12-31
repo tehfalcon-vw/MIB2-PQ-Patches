@@ -88,4 +88,10 @@ if grep -q 'Bundle\.Activator\.58' "$BUNDLES" 2>/dev/null; then
 else
   echo "MCN Bundle 58: NOT REGISTERED"
 fi
+if [ -f /dev/shmem/mst2-cluster-nav.log ]; then
+  echo "--- Last 8 lines of /dev/shmem/mst2-cluster-nav.log ---"
+  tail -n 8 /dev/shmem/mst2-cluster-nav.log
+else
+  echo "MCN log: NOT FOUND (/dev/shmem/mst2-cluster-nav.log)"
+fi
 exit 0

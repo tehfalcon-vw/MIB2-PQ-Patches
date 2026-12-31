@@ -14,6 +14,8 @@ if [ -z "$LCAN_OFF" ] && [ -e "$LCAN_FLAG" ] && [ -s "$LCAN_DIR/mst2-legacy-can.
   if [ -x "$LCAN_DIR/legacy_can_start.sh" ]; then
     "$LCAN_DIR/legacy_can_start.sh" < /dev/null > /dev/null 2>&1 &
   fi
-  BOOTCLASSPATH="$BOOTCLASSPATH -Xbootclasspath/p:$LCAN_DIR/mst2-legacy-can.jar"
+  # Prepend to BOOTCLASSPATH directly instead of adding a second -Xbootclasspath/p:,
+  # because IBM J9 Foundation 1.1 only honors one -Xbootclasspath/p: (used by mst2-cluster-nav.jar).
+  BOOTCLASSPATH="$LCAN_DIR/mst2-legacy-can.jar:$BOOTCLASSPATH"
 fi
 # <<< pq-legacy-can
