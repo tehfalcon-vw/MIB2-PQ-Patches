@@ -172,11 +172,9 @@ void testNavTextAndAllArrowShapes() {
   assert(!h.session.audioVisible());
   assert(nav.protocolErrors == 0);
   assert(nav.boundTitle == "Nav");
-  // Text draw + graphic draw = 2 committed draws.
+  // Text clear + graphic draw = 2 committed draws; arrow temporarily replaces both text lines.
   assert(nav.drawsCommitted >= 2);
-  // Distance shifted right (x=0x30) to leave room for arrow graphic.
-  assert(nav.hasTextAt(0x30, 0x18, "500 ft"));
-  assert(nav.hasTextAt(0x03, 0x34, "Oak Ave"));
+  assert(nav.texts.empty());
   assert(nav.rects.size() == 3); // Straight arrow has 3 rectangles
   assert(nav.litPixels() > 0);
   const uint32_t straightCenter = nav.litPixelsInBox(13, 10, 28, 46);
@@ -212,7 +210,7 @@ void testNavTextAndAllArrowShapes() {
              x.session.navVisible();
     }));
     assert(nav.protocolErrors == 0);
-    assert(nav.hasTextAt(0x30, 0x18, tc.distText));
+    assert(nav.texts.empty());
     assert(nav.rects.size() == tc.expectedRects);
     assert(nav.litPixelsInBox(tc.probeX0, tc.probeY0, tc.probeX1, tc.probeY1) >
            0);
@@ -228,7 +226,8 @@ void testNavTextAndAllArrowShapes() {
            x.session.navVisible();
   }));
   assert(nav.drawsCommitted == beforeArrived + 1);
-  assert(nav.hasTextAt(0x03, 0x18, "NOW"));
+  assert(nav.hasTextAt(0x03, 0x18, "Oak Ave"));
+  assert(nav.hasTextAt(0x03, 0x34, "NOW"));
   assert(nav.rects.empty());
   assert(nav.litPixels() == 0);
 
@@ -453,8 +452,8 @@ void testCarPlayAndAndroidAutoBapToDdp() {
   assert(h.session.observeProperty(h.now, 50, 23, manArrayLeft, sizeof(manArrayLeft)));
 
   assert(h.advanceUntil(10000, 20, [&](const Harness &) {
-    return nav.drawsCommitted >= 1 && nav.hasText("500 ft") &&
-           nav.hasText("Oak Ave") && nav.litPixelsInBox(0, 0, 44, 91) > 10;
+    return nav.drawsCommitted >= 2 && nav.texts.empty() &&
+           nav.litPixelsInBox(0, 0, 44, 91) > 10;
   }));
 
   // 5. MFD Up/Down steering seek works on the Nav page too (0x22->0x02, 0x23->0x03).
@@ -467,14 +466,18 @@ void testCarPlayAndAndroidAutoBapToDdp() {
   assert(h.session.localInput(navDown) && navDown.buf[0] == 0x03);
   assert(h.session.localInput(navClear));
 
-  // 6. Distance update in miles (tenths, unit=4 -> 15 = 1.5 mi).
+  // 6. Clear arrow (mainElement=0x00) and update distance in miles (1.5 mi) ->
+  //    2-line condensed Nav layout shows Street on line 1, Distance on line 2.
+  const uint8_t noArrow[] = {0x00, 0x00, 0x00, 0x00};
+  assert(h.session.observeProperty(h.now, 50, 23, noArrow, sizeof(noArrow)));
   const uint8_t dist15mi[] = {0x0F, 0x00, 0x00, 0x00, 0x04, 0x00, 0x00};
   assert(h.session.observeProperty(h.now, 50, 18, dist15mi, sizeof(dist15mi)));
   uint32_t prevNav = nav.drawsCommitted;
   assert(h.advanceUntil(7000, 20, [&](const Harness &) {
     return nav.drawsCommitted > prevNav;
   }));
-  assert(nav.hasText("1.5 mi"));
+  assert(nav.hasTextAt(0x03, 0x18, "Oak Ave"));
+  assert(nav.hasTextAt(0x03, 0x34, "1.5 mi"));
 
   // 6. Guidance ends (fct 17 = 0) -> returns cleanly to Audio page with Android Auto track.
   const uint8_t rgOff[] = {0x00};

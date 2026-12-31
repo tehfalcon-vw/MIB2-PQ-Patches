@@ -202,6 +202,7 @@ class Session {
   char navLine1[AUDIO_LINE_MAX] = "NAV";
   char navLine2[AUDIO_LINE_MAX] = "Waiting route";
   char navDistanceText[AUDIO_LINE_MAX] = "";
+  char navDestDistanceText[AUDIO_LINE_MAX] = "";
   char navManeuverText[AUDIO_LINE_MAX] = "";
   static constexpr uint8_t NAV_STREET_MAX = 33;
   char navCurrentStreetText[NAV_STREET_MAX] = "";
@@ -687,9 +688,7 @@ class Session {
     switch (ddpTarget) {
     case DdpTarget::Navigation:
       if (currentNavArrowShape() != NavArrowShape::None) {
-        offset =
-            appendDdpText(payload, offset, 0x30, 0x18, navDistanceText);
-        offset = appendDdpText(payload, offset, 0x03, 0x34, navLine2);
+        // Turn arrow temporarily replaces both text lines; sendDdpNavGraphic draws the bitmap.
       } else {
         offset = appendDdpText(payload, offset, 0x03, 0x18, navLine1);
         offset = appendDdpText(payload, offset, 0x03, 0x34, navLine2);
@@ -1539,17 +1538,14 @@ class Session {
       const char *street = navNextStreetText[0] != '\0'
                                ? navNextStreetText
                                : navCurrentStreetText;
-      if (navDistanceText[0] != '\0' || navManeuverText[0] != '\0') {
-        buildNavTopLine(navDistanceText, navManeuverText, topLine,
-                        sizeof(topLine));
-        copyAudioLine(bottomLine, street[0] != '\0' ? street : "Guidance active");
-      } else if (navNextStreetText[0] != '\0' && navCurrentStreetText[0] != '\0' &&
-                 strcmp(navNextStreetText, navCurrentStreetText) != 0) {
-        copyAudioLine(topLine, navNextStreetText);
-        copyAudioLine(bottomLine, navCurrentStreetText);
-      } else if (street[0] != '\0') {
-        wrapStreetTwoLines(street, topLine, sizeof(topLine), bottomLine,
-                           sizeof(bottomLine));
+      const char *dist = navDistanceText[0] != '\0'
+                             ? navDistanceText
+                             : navDestDistanceText;
+      if (street[0] != '\0') {
+        copyAudioLine(topLine, street);
+        copyAudioLine(bottomLine, dist);
+      } else if (dist[0] != '\0') {
+        copyAudioLine(topLine, dist);
       } else {
         copyAudioLine(topLine, "Guidance active");
       }
@@ -1618,6 +1614,7 @@ class Session {
       navRouteActive = newRouteActive;
       if (!navRouteActive) {
         copyAudioLine(navDistanceText, "");
+        copyAudioLine(navDestDistanceText, "");
         copyAudioLine(navManeuverText, "");
         copyAudioLine(navCurrentStreetText, "");
         copyAudioLine(navNextStreetText, "");
@@ -1689,13 +1686,14 @@ class Session {
 
   bool updateNavDistance(const BapDecodedFrame &frame) {
     if ((frame.port != 16 || frame.len < 3) &&
-        (frame.port != 18 || frame.len < 5)) {
+        ((frame.port != 18 && frame.port != 21) || frame.len < 5)) {
       return false;
     }
 
     char distance[AUDIO_LINE_MAX] = {};
-    if (frame.port == 18) {
-      // PQ NavSD fct 18 (DistanceToNextManeuver): uint32 LE distance + unit byte.
+    if (frame.port == 18 || frame.port == 21) {
+      // PQ NavSD fct 18 (DistanceToNextManeuver) / fct 21 (DistanceToDestination):
+      // uint32 LE distance + unit byte.
       const uint32_t rawDist =
           static_cast<uint32_t>(frame.data[0]) |
           (static_cast<uint32_t>(frame.data[1]) << 8) |
@@ -1707,8 +1705,9 @@ class Session {
           (static_cast<uint16_t>(frame.data[0]) << 8) | frame.data[1];
       formatNavDistance(rawDistance, frame.data[2], distance, sizeof(distance));
     }
-    if (strcmp(distance, navDistanceText) != 0) {
-      copyAudioLine(navDistanceText, distance);
+    char *target = (frame.port == 21) ? navDestDistanceText : navDistanceText;
+    if (strcmp(distance, target) != 0) {
+      copyAudioLine(target, distance);
       if (navRouteActive) refreshNavLines();
     }
     return true;
@@ -1765,6 +1764,7 @@ class Session {
         navManeuverZLevel = 0xFF;
         copyAudioLine(navManeuverText, "");
         refreshNavLines();
+        requestDdpRedrawIfTarget(DdpTarget::Navigation);
       }
       return true;
     }
@@ -1779,6 +1779,7 @@ class Session {
                         navManeuverText, sizeof(navManeuverText));
       navManeuverUpdates++;
       refreshNavLines();
+      requestDdpRedrawIfTarget(DdpTarget::Navigation);
     }
     return true;
   }
@@ -1786,6 +1787,7 @@ class Session {
   void clearNavText() {
     navRouteActive = false;
     copyAudioLine(navDistanceText, "");
+    copyAudioLine(navDestDistanceText, "");
     copyAudioLine(navManeuverText, "");
     copyAudioLine(navCurrentStreetText, "");
     copyAudioLine(navNextStreetText, "");
@@ -2098,7 +2100,7 @@ public:
                        const uint8_t *data, unsigned size) {
     if (overflow || !data || !size || size>BAP_PAYLOAD_MAX ||
         !((unit==49 && port==21) || (unit==50 && (port==16 || port==17 ||
-           port==18 || port==19 || port==20 || port==23)))) return false;
+           port==18 || port==19 || port==20 || port==21 || port==23)))) return false;
     now=t;
     BapDecodedFrame d{};
     d.canId=unit==49 ? BAP_AUDIO_CAN_ID : BAP_NAVI_CAN_ID;

@@ -81,11 +81,15 @@ int main(int argc, char **argv) {
   assert(!s.localInput(up) && s.localInput(clear));
   s.observe(b.t, {0x67d, 5, {0x4c, 0x90, 0, 100, 0}});
   s.observe(b.t, {0x67d, 7, {0x4c, 0x94, 4, 'M', 'a', 'i', 'n'}});
-  s.observe(b.t, {0x67d, 6, {0x4c, 0x97, 15, 1, 0, 0}});
   b.tx = 0x682;
   auto nav = b.draw(0x10);
   assert(nav.find("Main") != std::string::npos &&
          nav.find("100") != std::string::npos);
+  s.observe(b.t, {0x67d, 3, {0x4c, 0x91, 0}});
+  s.observe(b.t, {0x67d, 3, {0x4c, 0x91, 1}});
+  s.observe(b.t, {0x67d, 6, {0x4c, 0x97, 15, 1, 0, 0}});
+  auto cleared = b.draw(0x10);
+  assert(cleared.find("Main") == std::string::npos);
   b.t += 121;
   s.drained();
   s.tick(b.t);

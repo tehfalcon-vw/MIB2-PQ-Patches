@@ -301,7 +301,7 @@ public final class LegacyCanBapBridge implements InvocationHandler, Runnable {
         if (unit == 49) return port == 21;
         if (unit == 50) {
             return port == 16 || port == 17 || port == 18 ||
-                   port == 19 || port == 20 || port == 23;
+                   port == 19 || port == 20 || port == 21 || port == 23;
         }
         return false;
     }

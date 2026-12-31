@@ -8,7 +8,7 @@ screen LegacyCAN_Test Customization
 
 keyValue
     value   String sys 0x00000000 0
-    label   "LegacyCAN Test v10 | Clean 2-line Nav (no NAV header)"
+    label   "LegacyCAN Test v11 | 2-line Street/Dist + full arrow"
     poll    0
 
 keyValue
