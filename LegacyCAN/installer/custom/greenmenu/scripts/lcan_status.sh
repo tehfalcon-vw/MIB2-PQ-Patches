@@ -43,4 +43,9 @@ if [ -f /tmp/legacy_can.log ]; then
   echo "--- Last 10 lines of /tmp/legacy_can.log ---"
   tail -n 10 /tmp/legacy_can.log
 fi
+
+if [ -f "$LCAN_DIR/boot.log" ]; then
+  echo "--- Last 12 lines of $LCAN_DIR/boot.log (persistent) ---"
+  tail -n 12 "$LCAN_DIR/boot.log"
+fi
 exit 0

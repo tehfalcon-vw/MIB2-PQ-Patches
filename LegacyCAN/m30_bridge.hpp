@@ -5,7 +5,9 @@
 
 namespace m30_bridge {
 
-constexpr uint32_t SHM_ADDR = 0x80595000u;
+// 0x87F3F000 is inside M30's AMMU Medium Page 0 (0x87F00000..0x87F3FFFF, policy 0x0b = UNCACHED)
+// so M30 and J5 A8 share Shm with hardware cache coherency.
+constexpr uint32_t SHM_ADDR = 0x87F3F000u;
 constexpr uint32_t CODE_ADDR = 0x80596000u;
 constexpr uint32_t SHM_MAGIC = 0x4D494242u; // "MIBB"
 constexpr uint32_t RING_SIZE = 32u;

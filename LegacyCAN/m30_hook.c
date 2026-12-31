@@ -4,7 +4,7 @@
  */
 #include <stdint.h>
 
-#define SHM_ADDR 0x80595000u
+#define SHM_ADDR 0x87F3F000u
 #define SHM_MAGIC 0x4D494242u /* "MIBB" */
 #define RING_SIZE 32u
 #define RING_MASK (RING_SIZE - 1u)

@@ -181,40 +181,58 @@ int main(int argc, char **argv) {
     return 2;
   }
 
+  void *shm_map = mmap_device_memory(
+      nullptr, 0x1000u, QNX_PROT_READ | QNX_PROT_WRITE | QNX_PROT_NOCACHE,
+      0, m30_bridge::SHM_ADDR);
+  if (shm_map == reinterpret_cast<void *>(-1) || shm_map == nullptr) {
+    log_msg("M30BRIDGE ERROR: mmap_device_memory(SHM) failed");
+    munmap_device_memory(mapped, M30_MAP_LEN);
+    return 2;
+  }
+
   uint8_t *base = static_cast<uint8_t *>(mapped);
   auto ptr_at = [base](uint32_t phys) -> uint8_t * { return base + (phys - M30_MAP_BASE); };
-  auto *shm = reinterpret_cast<m30_bridge::Shm *>(ptr_at(m30_bridge::SHM_ADDR));
+  auto *shm = reinterpret_cast<m30_bridge::Shm *>(shm_map);
 
-  // Optional TI Jacinto 5 Ducati L1 UNICACHE range-invalidate helper (0x55080000).
-  // Clean no-op if unicache is bypassed or unmapped in emulation.
+  // TI Jacinto 5 Ducati L1 UNICACHE range-invalidate helper (0x55080000).
+  // Verified from P0478T M30 binary (0x8047987c): CACHE_CONFIG bit 1 (0x02) = 1 means ENABLED.
   void *ucache_map = mmap_device_memory(
       nullptr, UNICACHE_LEN, QNX_PROT_READ | QNX_PROT_WRITE | QNX_PROT_NOCACHE,
       0, UNICACHE_BASE);
+  uint32_t ucache_cfg = 0u;
+  if (ucache_map != reinterpret_cast<void *>(-1) && ucache_map != nullptr) {
+    ucache_cfg = static_cast<volatile uint32_t *>(ucache_map)[1];
+  }
   auto inv_unicache_range = [ucache_map](uint32_t start, uint32_t len) {
     if (ucache_map == reinterpret_cast<void *>(-1) || ucache_map == nullptr || len == 0u) return;
     auto *reg = static_cast<volatile uint32_t *>(ucache_map);
-    uint32_t cfg = reg[1]; // 0x55080004 CACHE_CONFIG (bit 1 = BYPASS)
-    if (cfg == 0u || (cfg & 2u) != 0u) return;
+    uint32_t cfg = reg[1]; // 0x55080004 CACHE_CONFIG: bit 1 (0x02) = 1 means UNICACHE ENABLED
+    if ((cfg & 2u) == 0u) return;
     uint32_t s = start & ~31u;
     uint32_t e = (start + len + 31u) & ~31u;
+    for (unsigned i = 0; i < 10000u && (reg[4] & 0x1Fu); i++) {}
     reg[5] = s;          // 0x55080014 CACHE_MTSTART
     reg[6] = e;          // 0x55080018 CACHE_MTEND
     __asm__ volatile("dsb" ::: "memory");
-    reg[4] = 0x10u;      // 0x55080010 CACHE_MAINT: INVALIDATE
-    for (unsigned i = 0; i < 10000u && (reg[4] & 0x10u); i++) {}
+    reg[4] = 0x10u;      // 0x55080010 CACHE_MAINT: INVALIDATE (bit 4)
+    for (unsigned i = 0; i < 10000u && (reg[4] & 0x1Fu); i++) {}
   };
-  // Write 4-byte Thumb-2 BL as two 16-bit aligned halfwords so 2-mod-4 sites
-  // (0x80481856) never trigger an ARMv7 alignment fault on PROT_NOCACHE memory.
+  // Atomic 32-bit store for 4-byte aligned BL sites; 16-bit halfword stores for 2-mod-4 site.
   auto write_bl = [&](uint32_t addr, uint32_t word) {
-    auto *hw = reinterpret_cast<volatile uint16_t *>(ptr_at(addr));
-    hw[0] = static_cast<uint16_t>(word & 0xFFFFu);
-    hw[1] = static_cast<uint16_t>((word >> 16) & 0xFFFFu);
+    if ((addr & 3u) == 0u) {
+      *reinterpret_cast<volatile uint32_t *>(ptr_at(addr)) = word;
+    } else {
+      auto *hw = reinterpret_cast<volatile uint16_t *>(ptr_at(addr));
+      hw[0] = static_cast<uint16_t>(word & 0xFFFFu);
+      hw[1] = static_cast<uint16_t>((word >> 16) & 0xFFFFu);
+    }
     __asm__ volatile("dsb" ::: "memory");
     inv_unicache_range(addr, 4u);
   };
   auto cleanup_maps = [&]() {
     if (ucache_map != reinterpret_cast<void *>(-1) && ucache_map != nullptr)
       munmap_device_memory(ucache_map, UNICACHE_LEN);
+    munmap_device_memory(shm_map, 0x1000u);
     munmap_device_memory(mapped, M30_MAP_LEN);
   };
 
@@ -247,10 +265,12 @@ int main(int argc, char **argv) {
   }
 
   if (check_only) {
-    if (orig_ok) log_msg("M30BRIDGE CHECK: stock P0478T M30 verified (ready to install)");
-    else if (hooked_ok) log_msg("M30BRIDGE CHECK: hook already installed");
-    else if (any_hooked) log_msg("M30BRIDGE CHECK: PARTIAL hook state (run --uninstall)");
-    else log_msg("M30BRIDGE CHECK: MISMATCH (unsupported firmware)");
+    char cbuf[128];
+    if (orig_ok) snprintf(cbuf, sizeof(cbuf), "M30BRIDGE CHECK: stock P0478T M30 verified (ucache_cfg=0x%x)", static_cast<unsigned>(ucache_cfg));
+    else if (hooked_ok) snprintf(cbuf, sizeof(cbuf), "M30BRIDGE CHECK: hook already installed (ucache_cfg=0x%x)", static_cast<unsigned>(ucache_cfg));
+    else if (any_hooked) snprintf(cbuf, sizeof(cbuf), "M30BRIDGE CHECK: PARTIAL hook state (run --uninstall)");
+    else snprintf(cbuf, sizeof(cbuf), "M30BRIDGE CHECK: MISMATCH (unsupported firmware)");
+    log_msg(cbuf);
     cleanup_maps();
     return (orig_ok || hooked_ok) ? 0 : 3;
   }

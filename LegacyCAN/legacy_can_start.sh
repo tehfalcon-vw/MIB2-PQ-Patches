@@ -23,8 +23,18 @@ ENABLE_FLAG="/tsd/var/legacy_can.enabled"
 CRASH_FILE="/tsd/var/legacy_can_boot.count"
 J5_BIN="/net/J5/tmp/m30_bridge_j5"
 LOG="/tmp/legacy_can.log"
+PLOG="/tsd/var/legacy-can/boot.log"
 
-log() { echo "$(date '+%H:%M:%S') [legacycan] $*" >> "$LOG"; }
+log() {
+  line="$(date '+%H:%M:%S') [legacycan] $*"
+  echo "$line" >> "$LOG"
+  [ -d /tsd/var/legacy-can ] && echo "$line" >> "$PLOG" 2>/dev/null || true
+}
+
+# Rotate persistent log if > 8 KB so /tsd/var stays small.
+if [ -f "$PLOG" ]; then
+  tail -n 60 "$PLOG" > "${PLOG}.tmp" 2>/dev/null && mv -f "${PLOG}.tmp" "$PLOG" 2>/dev/null || true
+fi
 
 # 1. Respect Emergency SD disable file on any SD slot.
 for sd in /media/mp00?; do

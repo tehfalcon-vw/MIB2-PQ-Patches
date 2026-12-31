@@ -8,7 +8,7 @@ screen LegacyCAN_Test Customization
 
 keyValue
     value   String sys 0x00000000 0
-    label   "LegacyCAN Test | US 0478T NAV only (Mk5 Red MFD)"
+    label   "LegacyCAN Test v2 | US 0478T NAV (uncached Shm + UNICACHE fix)"
     poll    0
 
 keyValue
@@ -21,13 +21,17 @@ script
     label   "1. Check P0478T compatibility (safe read-only)"
 
 script
+    value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/lcan_test5s.sh"
+    label   "2. Dry-run 5s Live Test (auto-restores, no reboot)"
+
+script
     value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/lcan_install.sh"
-    label   "2. Install LegacyCAN standalone (reboot after)"
+    label   "3. Install LegacyCAN standalone (reboot after)"
 
 script
     value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/lcan_status.sh"
-    label   "3. Live Status and M30 Health"
+    label   "4. Live Status, M30 Health and Boot Log"
 
 script
     value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/lcan_uninstall.sh"
-    label   "4. Uninstall LegacyCAN (keeps PQ Patches)"
+    label   "5. Uninstall LegacyCAN (keeps PQ Patches)"
