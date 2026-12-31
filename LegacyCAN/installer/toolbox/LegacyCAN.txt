@@ -1,0 +1,1 @@
+Toolbox detection folder for standalone LegacyCAN test installer. Requires MIB STD2 Toolbox already installed.

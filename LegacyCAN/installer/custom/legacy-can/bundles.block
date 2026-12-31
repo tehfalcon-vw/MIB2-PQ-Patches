@@ -1,0 +1,4 @@
+# >>> pq-legacy-can
+Bundle.Name.59 = LegacyCan
+Bundle.Activator.59 = mst2.legacycan.LegacyCanStandaloneActivator
+# <<< pq-legacy-can

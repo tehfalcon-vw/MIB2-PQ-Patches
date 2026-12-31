@@ -1,0 +1,41 @@
+###########################################################################################
+#
+# PQ LegacyCAN (US 0478T NAV - Mk5 Red MFD, Dimmer, MFL) - Standalone Test Installer
+# Main -> MIB STD2 Toolbox Main -> Customization -> LegacyCAN_Test
+#
+###########################################################################################
+screen LegacyCAN_Test Customization
+
+keyValue
+    value   String sys 0x00000000 0
+    label   "LegacyCAN Test v11 | 2-line Street/Dist + full arrow"
+    poll    0
+
+keyValue
+    value   String sys 0x00000000 0
+    label   "Coexists with PQ Patches (Bundle 59). No flash writes."
+    poll    0
+
+script
+    value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/lcan_check.sh"
+    label   "1. Check P0478T compatibility (safe read-only)"
+
+script
+    value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/lcan_test5s.sh"
+    label   "2. Dry-run 5s Live Test (auto-restores, no reboot)"
+
+script
+    value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/lcan_install.sh"
+    label   "3. Install LegacyCAN standalone (reboot after)"
+
+script
+    value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/lcan_status.sh"
+    label   "4. Live Status, M30 Health and Boot Log"
+
+script
+    value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/lcan_uninstall.sh"
+    label   "5. Uninstall LegacyCAN (keeps PQ Patches)"
+
+script
+    value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/lcan_reenable_mcn.sh"
+    label   "6. Re-enable PQ Patches flag (if tripped)"

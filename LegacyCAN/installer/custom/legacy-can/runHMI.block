@@ -1,0 +1,21 @@
+# >>> pq-legacy-can
+LCAN_DIR=/tsd/var/legacy-can
+LCAN_FLAG=/tsd/var/legacy_can.enabled
+LCAN_OFF=
+for lcan_sd in /media/mp00?; do
+  if [ -e "$lcan_sd/mst2-cluster-nav-disable" ] || [ -e "$lcan_sd/legacy-can-disable" ]; then
+    LCAN_OFF=1
+    [ -x "$LCAN_DIR/legacy_can_stop.sh" ] && "$LCAN_DIR/legacy_can_stop.sh" > /dev/null 2>&1
+    /bin/rm -f "$LCAN_FLAG" 2>/dev/null
+    break
+  fi
+done
+if [ -z "$LCAN_OFF" ] && [ -e "$LCAN_FLAG" ] && [ -s "$LCAN_DIR/mst2-legacy-can.jar" ]; then
+  if [ -x "$LCAN_DIR/legacy_can_start.sh" ]; then
+    "$LCAN_DIR/legacy_can_start.sh" < /dev/null > /dev/null 2>&1 &
+  fi
+  # Prepend to BOOTCLASSPATH directly instead of adding a second -Xbootclasspath/p:,
+  # because IBM J9 Foundation 1.1 only honors one -Xbootclasspath/p: (used by mst2-cluster-nav.jar).
+  BOOTCLASSPATH="$LCAN_DIR/mst2-legacy-can.jar:$BOOTCLASSPATH"
+fi
+# <<< pq-legacy-can
