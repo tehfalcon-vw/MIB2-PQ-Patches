@@ -1,8 +1,8 @@
 # PQ Patches
 
-**1.0.0-rc.6 · Experimental prerelease for Volkswagen MIB2 Standard PQ (Technisat/Preh)**
+**1.0.0-rc.7 · Experimental prerelease for Volkswagen MIB2 Standard PQ (Technisat/Preh)**
 
-[Combined installer](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.6/PQ-Patches-1.0.0-rc.6-Combined.zip) · [Emergency card](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.6/PQ-Patches-1.0.0-rc.6-Emergency.zip) · [Checksums](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.6/SHA256SUMS.txt) · [Uninstall and recovery](#uninstall-and-recovery)
+[Combined installer](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.7/PQ-Patches-1.0.0-rc.7-Combined.zip) · [Emergency card](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.7/PQ-Patches-1.0.0-rc.7-Emergency.zip) · [Checksums](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.7/SHA256SUMS.txt) · [Uninstall and recovery](#uninstall-and-recovery)
 
 **Toolbox prerequisite** — Install [MIB STD2 Toolbox](https://github.com/olli991/mib-std2-pq-zr-toolbox) on the radio first. Start with a FAT32 SD card already prepared with Toolbox, then add PQ Patches to that card. The installer card must have a `toolbox/` folder at its root. PQ Patches includes only a detection file in that folder.
 
@@ -11,12 +11,14 @@
 
 ## Choose an install option
 
-One **Combined** ZIP contains both choices. After Diagnostics, select **one** menu entry. Each installs the full patch set for the detected radio and requests a restart on success.
+One **Combined** ZIP contains all four choices. After Diagnostics, select **one** menu entry. Each installs the full patch set for the detected radio and requests a restart on success.
 
 | Menu entry | When to choose it |
 |---|---|
 | **Install standard - keep factory camera** | All six profiles. Keeps the factory camera behavior and warnings. Choose this for CN, RoA, cars with parking assistance or if unsure. |
 | **Install + camera fix (mutes ParkPilot)** | US or EU P0478T NAV and PLUS only. The menu is shared. Unsupported profiles refuse this choice before installation. |
+| **Install + LegacyPQ (Mk5 Red MFD, keep camera)** | US P0478T NAV only. Adds Mk5 Red MFD DDP cluster support (factory + wired CarPlay/Android Auto), dimmer wheel fix, and MFL Up/Down seek on Audio & Nav pages. |
+| **Install + camera fix + LegacyPQ (Mk5 Red MFD)** | US P0478T NAV only. Installs both the aftermarket camera fix and LegacyPQ together. |
 
 > [!WARNING]
 > Only use the camera option with a low rear camera powered in reverse and **no parking sensors or parking assistance**. It requests immediate closure of the native view when leaving reverse. From the first reverse selection it can mute **genuine ParkPilot failures** for the ignition cycle. A lost feed can leave a blank screen. The installer checks firmware, not vehicle equipment. It does not change coding or camera power.
@@ -68,7 +70,7 @@ Do not copy the new menu over R4, an earlier release or another patch. You may l
 ## Install
 
 1. While parked with stable power, disconnect other Toolbox media. Insert the installer in SD1. In Green Engineering Menu open **MIB STD2 Toolbox → Customization → GreenMenu → Copy custom Green Engineering Menu screens and scripts to unit**. Wait for completion and reopen the menu.
-2. Open **Customization → PQ_Patches**. Confirm **PQ Patches rc.6**. Choose **Diagnostics v3**. Check the region, variant and full train. Proceed only if the expected profile shows `PASS … ready for Install` and the report ends with `END diagnose exit=0`. Confirm any previous Bluetooth or skin changes have been removed.
+2. Open **Customization → PQ_Patches**. Confirm **PQ Patches rc.7**. Choose **Diagnostics v3**. Check the region, variant and full train. Proceed only if the expected profile shows `PASS … ready for Install` and the report ends with `END diagnose exit=0`. Confirm any previous Bluetooth or skin changes have been removed.
 3. Choose **Install standard** or **Install + camera fix** once. [Check eligibility first](#choose-an-install-option). Numbering starts at Step 1 for each install or restore run. The screen shows profile checks, backups, service registration, skin checks and activation. Keep power and SD connected throughout. A clean, verified installation requests one restart. Diagnostics and Uninstall never restart automatically.
 4. If the radio stays on, read the final lines and inspect `install.txt`. Do not force a restart, remove power or retry a write to clear a warning. If installation succeeds, test radio audio, factory navigation where available, both wired phone modes, navigation guidance, music and a second startup without the installer card.
 5. **EU and CN** — Enable the radio’s native Wi-Fi hotspot in access point only mode. Pair the phone via Bluetooth with USB disconnected. Check wireless Android Auto and then USB fallback. The installer adds a TCP 5288 rule for clients on the radio’s WLAN access point subnet. Use a private hotspot password. The scripts leave hotspot credentials alone.
