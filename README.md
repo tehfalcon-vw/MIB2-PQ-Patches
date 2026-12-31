@@ -118,6 +118,16 @@ Diagnostics reads the unit and writes only to the SD card. Reports include train
 
 The final `END` line records the worker result. Exit 0 means the action completed. Restore exit 2 with the scheduling message requires the next recovery boot. A missing end marker leaves completion uncertain. The restart request occurs after logging, so a report cannot confirm a reboot.
 
+## Optional LegacyPQ (Mk5 / Red MFD — US 0478T NAV only)
+
+For Volkswagen Mk5 vehicles with a Red MFD (DDP cluster), **LegacyPQ** ([LegacyCAN/](LegacyCAN/README.md)) eliminates the external CAN bridge on **US Nav P0478T** (`MST2_US_VW_PQ_P0478T`):
+- **Screen brightness & dimmer wheel** (`0x635` day + lights-on scaling)
+- **MFL Up/Down seek** (`0x5C1`) on both the MFD Audio page and MFD Nav page
+- **Simultaneous switchable Red MFD Audio & Nav** (`0x680`–`0x683`) supporting factory Radio/Media/Nav as well as PQ Patches wired CarPlay & Android Auto track info and 2-line street/distance + turn arrows
+- **Zero flash writes** (RAM-only M30 hook via J5 A8 daemon + independent OSGi Bundle 59, fail-closed 2-boot crash-guard, Emergency SD disable)
+
+In the combined installer (**Customization → PQ_Patches**), choose **Install + LegacyPQ** or **Install + camera fix + LegacyPQ** (verified on US 0478T NAV; refused on other profiles). **Uninstall / Restore** automatically removes LegacyPQ before restoring PQ Patches. Build the combined ZIP with `python3 -B LegacyCAN/combine.py <Combined.zip> <Combined-LegacyPQ.zip>`.
+
 ## Maintainers and credits
 
 See [the combined installer source and checks](Regions/combined/README.md). The repository’s legacy US files and wired regional overlay are inputs to the combined build. The release includes firmware-derived material. Preserve the [notices](SD/custom/mst2-cluster-nav/NOTICE), accompanying licenses, [Mw1Mx CN dots credits](https://github.com/Mw1Mx/mib2std-cn-dots) and [WirelessBridge attribution](https://github.com/kkrvch/mib-std2-wirelessbridge). No upstream endorsement.
