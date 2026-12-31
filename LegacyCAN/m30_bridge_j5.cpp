@@ -349,14 +349,19 @@ int main(int argc, char **argv) {
   uint32_t batch_start = t0;
   unsigned batch_idx = 0;
   uint32_t last_diag_ms = t0;
+  uint32_t disabled_since_ms = 0;
   m30_bridge::CanFrame last_rx{};
   m30_bridge::CanFrame last_tx{};
   bool has_rx = false, has_tx = false;
+  uint8_t state_hist[16]{};
+  unsigned state_hist_len = 0;
+  uint8_t last_state = 255;
 
   while (!g_stop) {
     const uint32_t now = monotonic_ms();
     if (max_ms && (now - t0) >= max_ms) break;
 
+    const bool had_batch = (g_session.count > 0);
     g_tailer.poll(g_session, now);
 
     // Drain 0x681/0x683 DDP replies captured by M30 ISR.
@@ -372,12 +377,43 @@ int main(int argc, char **argv) {
       g_session.observe(now, f);
     }
 
+    if (!had_batch && g_session.count > 0) {
+      batch_start = now;
+      batch_idx = 0;
+    }
+
     shm->audio_page_active = (g_session.audioVisible() || g_session.navVisible()) ? 1u : 0u;
 
     if (!g_session.count) {
       g_session.tick(now);
       batch_start = now;
       batch_idx = 0;
+    }
+
+    // Track state transitions for diagnostics and auto-retry if stuck-timeout disabled DDP.
+    {
+      const auto d = g_session.diag();
+      if (d.state != last_state) {
+        last_state = d.state;
+        if (state_hist_len < 16) {
+          state_hist[state_hist_len++] = d.state;
+        } else {
+          memmove(state_hist, state_hist + 1, 15);
+          state_hist[15] = d.state;
+        }
+      }
+      if (!d.enabled) {
+        if (disabled_since_ms == 0) disabled_since_ms = now;
+        else if ((now - disabled_since_ms) >= 10000u) {
+          disabled_since_ms = 0;
+          g_session.drained();
+          batch_idx = 0;
+          g_session.start(now);
+          batch_start = now;
+        }
+      } else {
+        disabled_since_ms = 0;
+      }
     }
 
     while (batch_idx < g_session.count &&
@@ -405,17 +441,26 @@ int main(int argc, char **argv) {
       g_session.overflow = false;
       batch_idx = 0;
       g_session.start(now);
+      batch_start = now;
     }
 
     if ((now - last_diag_ms) >= 2000u) {
       last_diag_ms = now;
       int dfd = open("/tmp/m30_bridge_diag.txt", QNX_O_WRONLY | QNX_O_CREAT | QNX_O_TRUNC, 0644);
       if (dfd >= 0) {
-        char dbuf[256];
+        char hbuf[64]{};
+        unsigned hp = 0;
+        for (unsigned i = 0; i < state_hist_len && hp + 4 < sizeof(hbuf); i++) {
+          int hn = snprintf(hbuf + hp, sizeof(hbuf) - hp, i ? ",%u" : "%u",
+                            static_cast<unsigned>(state_hist[i]));
+          if (hn > 0) hp += static_cast<unsigned>(hn);
+        }
+        char dbuf[320];
         const auto d = g_session.diag();
         int dn = snprintf(
             dbuf, sizeof(dbuf),
             "ddpState=%u tgt=%u en=%u hid=%u val=%u visA=%u visN=%u navAct=%u bapRecs=%u\n"
+            "hist=%s\n"
             "lastRX=%03x[%u]:%02x%02x%02x%02x%02x%02x%02x%02x\n"
             "lastTX=%03x[%u]:%02x%02x%02x%02x%02x%02x%02x%02x\n",
             static_cast<unsigned>(d.state),
@@ -427,6 +472,7 @@ int main(int argc, char **argv) {
             g_session.navVisible() ? 1u : 0u,
             d.navActive ? 1u : 0u,
             static_cast<unsigned>(g_tailer.recs),
+            hbuf,
             has_rx ? static_cast<unsigned>(last_rx.id) : 0u,
             has_rx ? static_cast<unsigned>(last_rx.dlc) : 0u,
             last_rx.data[0], last_rx.data[1], last_rx.data[2], last_rx.data[3],

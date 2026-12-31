@@ -130,7 +130,7 @@ public final class LegacyCanBapBridge implements InvocationHandler, Runnable {
     }
 
     private static Object constant(Class type, String name) throws Exception {
-        Field f = type.getField(name);
+        Field f = findField(type, name);
         return f.get(null);
     }
 
@@ -141,14 +141,16 @@ public final class LegacyCanBapBridge implements InvocationHandler, Runnable {
         if (main == null) return false;
 
         Class ge = Class.forName("de.vw.mib.genericevents.GenericEvents");
-        Object dispatcher = ge.getMethod("getEventDispatcher", new Class[0]).invoke(main, new Object[0]);
+        Method getDisp = ge.getMethod("getEventDispatcher", new Class[0]);
+        getDisp.setAccessible(true);
+        Object dispatcher = getDisp.invoke(main, new Object[0]);
         if (dispatcher == null) return false;
 
         Class impl = Class.forName("de.vw.mib.genericevents.impl.EventDispatcherImpl");
         Method getEntry = impl.getDeclaredMethod("getTargetEntry", new Class[]{Integer.TYPE});
         getEntry.setAccessible(true);
 
-        Object dispId = ids.getField("ASL_BAP_DISPATCHER").get(null);
+        Object dispId = findField(ids, "ASL_BAP_DISPATCHER").get(null);
         Object entry = getEntry.invoke(dispatcher, new Object[]{dispId});
         if (entry == null) return false;
 
@@ -207,9 +209,15 @@ public final class LegacyCanBapBridge implements InvocationHandler, Runnable {
         if (drainJob != null || bapTarget == null) return;
         try {
             Class factory = Class.forName("de.vw.mib.asl.framework.api.framework.ASLFrameworkFactory");
-            Object api = factory.getMethod("getASLFrameworkAPI", new Class[0]).invoke(null, new Object[0]);
-            Object services = api.getClass().getMethod("getServices", new Class[0]).invoke(api, new Object[0]);
-            Object switcher = services.getClass().getMethod("getASLThreadSwitch", new Class[0]).invoke(services, new Object[0]);
+            Method mApi = factory.getMethod("getASLFrameworkAPI", new Class[0]);
+            mApi.setAccessible(true);
+            Object api = mApi.invoke(null, new Object[0]);
+            Method mSvc = api.getClass().getMethod("getServices", new Class[0]);
+            mSvc.setAccessible(true);
+            Object services = mSvc.invoke(api, new Object[0]);
+            Method mSw = services.getClass().getMethod("getASLThreadSwitch", new Class[0]);
+            mSw.setAccessible(true);
+            Object switcher = mSw.invoke(services, new Object[0]);
             Method enqueue = switcher.getClass().getMethod("enqueue", new Class[]{Runnable.class});
             enqueue.setAccessible(true);
             drainJob = Proxy.newProxyInstance(getClass().getClassLoader(), new Class[]{Runnable.class}, this);
@@ -223,7 +231,9 @@ public final class LegacyCanBapBridge implements InvocationHandler, Runnable {
         try {
             Class listener = Class.forName("org.dsi.ifc.bap.DSIBAPListener");
             Method state = listener.getMethod("bapStateStatus", new Class[]{Integer.TYPE, Integer.TYPE});
+            state.setAccessible(true);
             Method ack = listener.getMethod("acknowledge", new Class[]{Integer.TYPE, Integer.TYPE, Integer.TYPE});
+            ack.setAccessible(true);
             for (int i = 0; i < 128; i++) {
                 Object[] ev;
                 synchronized (pendingEvents) {

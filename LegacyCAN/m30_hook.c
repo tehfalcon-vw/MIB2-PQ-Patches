@@ -133,8 +133,8 @@ void tick_tx_hook(void) {
     struct M30BridgeShm *s = shm_ptr();
     if (s->magic != SHM_MAGIC || !s->active) return;
     s->stat_ticks++;
-    uint32_t sent = 0;
-    while (s->tx_tail != s->tx_head && sent < 8u) {
+    /* Pace DDP TX to 1 frame per 10 ms M30 tick so 100 kbps Mk5 Red MFD RX buffer never overflows. */
+    if (s->tx_tail != s->tx_head) {
         uint32_t tail = s->tx_tail;
         struct M30CanFrame f = s->tx_ring[tail & RING_MASK];
         __asm__ volatile("dmb" ::: "memory");
@@ -146,6 +146,5 @@ void tick_tx_hook(void) {
                 s->stat_tx_ddp++;
             }
         }
-        sent++;
     }
 }
