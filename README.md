@@ -1,8 +1,8 @@
 # PQ Patches
 
-**1.0.0-rc.7 · Experimental prerelease for Volkswagen MIB2 Standard PQ (Technisat/Preh)**
+**1.0.0-rc.8 · Experimental prerelease for Volkswagen MIB2 Standard PQ (Technisat/Preh)**
 
-[Combined installer](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.7/PQ-Patches-1.0.0-rc.7-Combined.zip) · [Emergency card](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.7/PQ-Patches-1.0.0-rc.7-Emergency.zip) · [Checksums](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.7/SHA256SUMS.txt) · [Uninstall and recovery](#uninstall-and-recovery)
+[Combined installer](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.8/PQ-Patches-1.0.0-rc.8-Combined.zip) · [Emergency card](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.8/PQ-Patches-1.0.0-rc.8-Emergency.zip) · [Checksums](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.8/SHA256SUMS.txt) · [Uninstall and recovery](#uninstall-and-recovery)
 
 **Toolbox prerequisite** — Install [MIB STD2 Toolbox](https://github.com/olli991/mib-std2-pq-zr-toolbox) on the radio first. Start with a FAT32 SD card already prepared with Toolbox, then add PQ Patches to that card. The installer card must have a `toolbox/` folder at its root. PQ Patches includes only a detection file in that folder.
 
@@ -70,7 +70,7 @@ Do not copy the new menu over R4, an earlier release or another patch. You may l
 ## Install
 
 1. While parked with stable power, disconnect other Toolbox media. Insert the installer in SD1. In Green Engineering Menu open **MIB STD2 Toolbox → Customization → GreenMenu → Copy custom Green Engineering Menu screens and scripts to unit**. Wait for completion and reopen the menu.
-2. Open **Customization → PQ_Patches**. Confirm **PQ Patches rc.7**. Choose **Diagnostics v3**. Check the region, variant and full train. Proceed only if the expected profile shows `PASS … ready for Install` and the report ends with `END diagnose exit=0`. Confirm any previous Bluetooth or skin changes have been removed.
+2. Open **Customization → PQ_Patches**. Confirm **PQ Patches rc.8**. Choose **Diagnostics v3**. Check the region, variant and full train. Proceed only if the expected profile shows `PASS … ready for Install` and the report ends with `END diagnose exit=0`. Confirm any previous Bluetooth or skin changes have been removed.
 3. Choose **Install standard** or **Install + camera fix** once. [Check eligibility first](#choose-an-install-option). Numbering starts at Step 1 for each install or restore run. The screen shows profile checks, backups, service registration, skin checks and activation. Keep power and SD connected throughout. A clean, verified installation requests one restart. Diagnostics and Uninstall never restart automatically.
 4. If the radio stays on, read the final lines and inspect `install.txt`. Do not force a restart, remove power or retry a write to clear a warning. If installation succeeds, test radio audio, factory navigation where available, both wired phone modes, navigation guidance, music and a second startup without the installer card.
 5. **EU and CN** — Enable the radio’s native Wi-Fi hotspot in access point only mode. Pair the phone via Bluetooth with USB disconnected. Check wireless Android Auto and then USB fallback. The installer adds a TCP 5288 rule for clients on the radio’s WLAN access point subnet. Use a private hotspot password. The scripts leave hotspot credentials alone.
@@ -120,15 +120,15 @@ Diagnostics reads the unit and writes only to the SD card. Reports include train
 
 The final `END` line records the worker result. Exit 0 means the action completed. Restore exit 2 with the scheduling message requires the next recovery boot. A missing end marker leaves completion uncertain. The restart request occurs after logging, so a report cannot confirm a reboot.
 
-## Optional LegacyPQ (Mk5 / Red MFD — US 0478T NAV only)
+## Optional LegacyPQ (Mk5 / Red MFD — all 6 PQ profiles)
 
-For Volkswagen Mk5 vehicles with a Red MFD (DDP cluster), **LegacyPQ** ([LegacyCAN/](LegacyCAN/README.md)) eliminates the external CAN bridge on **US Nav P0478T** (`MST2_US_VW_PQ_P0478T`):
+For Volkswagen Mk5 vehicles with a Red MFD (DDP cluster), **LegacyPQ** ([LegacyCAN/](LegacyCAN/README.md)) eliminates the external CAN bridge across all six supported PQ profiles (**US/EU/CN P0478T** and **RoA P0475T**):
 - **Screen brightness & dimmer wheel** (`0x635` day + lights-on scaling)
 - **MFL Up/Down seek** (`0x5C1`) on both the MFD Audio page and MFD Nav page
 - **Simultaneous switchable Red MFD Audio & Nav** (`0x680`–`0x683`) supporting factory Radio/Media/Nav as well as PQ Patches wired CarPlay & Android Auto track info and 2-line street/distance + turn arrows
-- **Zero flash writes** (RAM-only M30 hook via J5 A8 daemon + independent OSGi Bundle 59, fail-closed 2-boot crash-guard, Emergency SD disable)
+- **Zero flash writes** (RAM-only M30 hook via J5 A8 daemon with automatic M30 profile detection + independent OSGi Bundle 59, fail-closed 2-boot crash-guard, Emergency SD disable)
 
-In the combined installer (**Customization → PQ_Patches**), choose **Install + LegacyPQ** or **Install + camera fix + LegacyPQ** (verified on US 0478T NAV; refused on other profiles). **Uninstall / Restore** automatically removes LegacyPQ before restoring PQ Patches. Build the combined ZIP with `python3 -B LegacyCAN/combine.py <Combined.zip> <Combined-LegacyPQ.zip>`.
+In the combined installer (**Customization → PQ_Patches**), choose **Install + LegacyPQ** (all 6 profiles; hardware-verified on US P0478T NAV, M30-verified on the other 5 profiles) or **Install + camera fix + LegacyPQ** (US or EU P0478T NAV and PLUS only). **Uninstall / Restore** automatically removes LegacyPQ before restoring PQ Patches. Build the combined ZIP with `python3 -B LegacyCAN/combine.py <Combined.zip> <Combined-LegacyPQ.zip>`.
 
 ## Maintainers and credits
 

@@ -1,5 +1,5 @@
-/* Freestanding Cortex-M3 runtime CAN bridge hook for US Nav P0478T M30.
- * Placed at 0x80596000; shared control/ring buffer at 0x80595000.
+/* Freestanding Cortex-M3 runtime CAN bridge hook for PQ MIB2 M30 (P0478T / P0475T).
+ * Placed at 0x80596000; shared control/ring buffer at 0x87F3F000 (AMMU uncached page).
  * Zero flash modification; transparent passthrough when shm->active == 0.
  */
 #include <stdint.h>

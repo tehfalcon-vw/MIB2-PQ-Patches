@@ -1,8 +1,8 @@
 #!/bin/ksh
-# Safe read-only compatibility check for LegacyCAN (US 0478T NAV Mk5/Red MFD).
+# Safe read-only compatibility check for LegacyPQ (PQ MIB2 Mk5/Red MFD).
 . /tsd/etc/persistence/esd/scripts/lcan_common.sh
 
-echo "=== LegacyCAN Compatibility Check (US 0478T NAV) ==="
+echo "=== LegacyPQ Compatibility Check ==="
 CARD=$(lcan_card) || { echo "FAIL: LegacyCAN SD card not found (custom/legacy-can)."; exit 1; }
 SRC="$CARD/custom/legacy-can"
 echo "SD card: $CARD"
@@ -24,7 +24,7 @@ echo "SD payload MANIFEST: OK"
 
 echo "Running live J5 M30 BL-site check (read-only)..."
 if lcan_j5_check "$SRC/m30_bridge_j5"; then
-  echo "PASS: US Nav P0478T verified and ready for LegacyCAN install."
+  echo "PASS: PQ MIB2 M30 verified and ready for LegacyPQ install."
   exit 0
 else
   echo "FAIL: J5 M30 BL-site check failed (do NOT install on this unit)."

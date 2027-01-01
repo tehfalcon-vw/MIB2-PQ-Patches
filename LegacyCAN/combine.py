@@ -163,7 +163,7 @@ def combine(base_zip: Path, out_zip: Path) -> None:
 
         # 1. Patch PQ_Patches ESD and pq_main.sh with LegacyPQ optional installs + auto-restore.
         esd = replace_once(files[ESD], ESD_ANCHOR, ESD_REPLACEMENT, "ESD camera entry")
-        esd = esd.replace(b"PQ Patches rc.6", b"PQ Patches rc.7")
+        esd = esd.replace(b"PQ Patches rc.6", b"PQ Patches rc.8").replace(b"PQ Patches rc.7", b"PQ Patches rc.8")
         files[ESD] = esd
         main = files[MAIN]
         main = replace_once(main, WORKER_OLD, WORKER_NEW, "worker list")
