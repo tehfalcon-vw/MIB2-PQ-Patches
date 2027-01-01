@@ -27,7 +27,7 @@ To switch options or upgrade from rc.5, restore with the original card first. A 
 
 ## Features
 
-PQ Patches adds phone navigation and music information to the display between the gauges, plus new transitions on the radio touchscreen.
+PQ Patches adds phone navigation and music information to the display between the gauges, new transitions on the radio touchscreen, optional aftermarket rear camera handling, and optional Mk5 Red MFD / legacy PQ CAN integration.
 
 | Feature | What you’ll see |
 |---|---|
@@ -36,6 +36,8 @@ PQ Patches adds phone navigation and music information to the display between th
 | **CarPlay and Android Auto music** | The cluster’s Audio view shows the track title, artist and album when the phone app provides them. |
 | **CN dots** | Animated dots and screen transitions adapted from Chinese-market MIB2 units appear as you switch between supported radio screens. |
 | **Wireless Android Auto** | EU and CN use a modified [WirelessBridge](https://github.com/kkrvch/mib-std2-wirelessbridge/tree/8fd6e41cac36e3b1757bd70cc677c391169a5399) to connect through Bluetooth and the radio’s native Wi-Fi hotspot. CarPlay remains wired. |
+| **Aftermarket camera fix (optional)** | Immediately closes the native camera view when leaving reverse on US/EU P0478T units fitted with a reverse-powered aftermarket camera and no ParkPilot. |
+| **LegacyPQ — Mk5 Red MFD, dimmer & MFL (optional)** | Eliminates the external CAN bridge on Mk5 / legacy PQ cars with a Red MFD (DDP cluster). Adds screen brightness & dimmer wheel scaling, MFL Up/Down seek on both Audio and Nav pages, and simultaneous switchable Red MFD Audio & Nav pages (factory Radio/Media/Nav plus wired CarPlay & Android Auto track info and 2-line street/distance + turn arrows). RAM-only with zero flash writes. |
 
 ![MIB2 main menu with Images selected against the blue CN dots background](docs/images/cn-dots.png)
 
@@ -45,16 +47,16 @@ Cluster features depend on your phone app and instrument cluster. PLUS needs a N
 
 Check the **full train** in Service Mode. These are the only supported combinations. The automatic selector compares six native components, checks the reported train when available, and verifies HMI and payload files. Every row requires `skin1`. There is no manual override.
 
-| Exact train | Variant | HMI | CarPlay + wired Android Auto cluster patches | Skin | Wireless Android Auto |
-|---|---|---|---|---|---|
-| `MST2_US_VW_PQ_P0478T` | NAV | H29.319.93 | Both | CN dots, two stock configurations | No |
-| `MST2_US_VW_PQ_P0478T` | PLUS | H29.319.93 | Both | CN dots | No |
-| `MST2_EU_VW_PQ_P0478T` | NAV | H29.319.93 | Both | EU-specific CN dots | WirelessBridge |
-| `MST2_EU_VW_PQ_P0478T` | PLUS | H29.319.93 | Both | EU-specific CN dots | WirelessBridge |
-| `MST2_CN_VW_PQ_P0478T` | NAV | H29.319.93 | Both | Factory dots preserved | WirelessBridge |
-| `MST2_RoA_VW_PQ_P0475T` | PLUS | H29.319.76 | Both | RoA-specific CN dots | No |
+| Exact train | Variant | HMI | CarPlay + wired Android Auto cluster patches | Skin | Wireless Android Auto | Camera fix (optional) | LegacyPQ (optional) |
+|---|---|---|---|---|---|---|---|
+| `MST2_US_VW_PQ_P0478T` | NAV | H29.319.93 | Both | CN dots, two stock configurations | No | Yes | Yes (hardware-verified) |
+| `MST2_US_VW_PQ_P0478T` | PLUS | H29.319.93 | Both | CN dots | No | Yes | Yes (M30-verified) |
+| `MST2_EU_VW_PQ_P0478T` | NAV | H29.319.93 | Both | EU-specific CN dots | WirelessBridge | Yes | Yes (M30-verified) |
+| `MST2_EU_VW_PQ_P0478T` | PLUS | H29.319.93 | Both | EU-specific CN dots | WirelessBridge | Yes | Yes (M30-verified) |
+| `MST2_CN_VW_PQ_P0478T` | NAV | H29.319.93 | Both | Factory dots preserved | WirelessBridge | No | Yes (M30-verified) |
+| `MST2_RoA_VW_PQ_P0475T` | PLUS | H29.319.76 | Both | RoA-specific CN dots | No | No | Yes (M30-verified) |
 
-CN PLUS and RoA NAV are unsupported. The supplied firmware packages did not contain those variants. Delphi, Harman, ZR, other regions and other trains are outside this release. **All PLUS and wireless profiles are experimental.** A US NAV owner reported success with an earlier R4 build and dots. That report does not validate rc.6. See [test scope and results](Regions/combined/VALIDATION.md).
+CN PLUS and RoA NAV are unsupported. The supplied firmware packages did not contain those variants. Delphi, Harman, ZR, other regions and other trains are outside this release. **US P0478T NAV** (including CN dots, wired CarPlay cluster patches, camera fix, and LegacyPQ on a Mk5 Red MFD) is hardware-verified on a real unit; **all other profiles (US PLUS, EU, CN, RoA) and WirelessBridge remain experimental** (emulation- and M30-verified). See [test scope and results](Regions/combined/VALIDATION.md).
 
 ## Existing installations
 
@@ -63,7 +65,7 @@ Do not copy the new menu over R4, an earlier release or another patch. You may l
 ## Prepare two cards
 
 1. **Installer** — Use a clean copy of your prepared FAT32 Toolbox SD, one per radio. Extract the **Combined** ZIP at the root. Merge matching folders, preserving the Toolbox files. On macOS avoid Replace. GitHub source archives and the legacy `SD/` tree are incomplete installers.
-2. **Check the layout** — `toolbox/`, `custom/`, `PQPlus/`, `PQDots/`, `PQCamera/` and `PQRegions/` must be side by side. Check for `custom/greenmenu/mst2-cluster-nav.esd`. Keep all regions together. Do not copy another radio’s backups.
+2. **Check the layout** — `toolbox/`, `custom/`, `PQPlus/`, `PQDots/`, `PQCamera/`, `PQLegacyPQ/` and `PQRegions/` must be side by side. Check for `custom/greenmenu/mst2-cluster-nav.esd`. Keep all regions together. Do not copy another radio’s backups.
 3. **Emergency** — Extract only the **Emergency** ZIP onto a separate blank FAT32 card. Confirm both empty files are at the root, `mst2-cluster-nav-disable` and `pq0478-dots-restore`. Keep it out during normal use.
 4. Verify the two ZIPs against the release checksums. Keep the installer, its logs and its backups together for the lifetime of the patch.
 
@@ -71,7 +73,7 @@ Do not copy the new menu over R4, an earlier release or another patch. You may l
 
 1. While parked with stable power, disconnect other Toolbox media. Insert the installer in SD1. In Green Engineering Menu open **MIB STD2 Toolbox → Customization → GreenMenu → Copy custom Green Engineering Menu screens and scripts to unit**. Wait for completion and reopen the menu.
 2. Open **Customization → PQ_Patches**. Confirm **PQ Patches rc.8**. Choose **Diagnostics v3**. Check the region, variant and full train. Proceed only if the expected profile shows `PASS … ready for Install` and the report ends with `END diagnose exit=0`. Confirm any previous Bluetooth or skin changes have been removed.
-3. Choose **Install standard** or **Install + camera fix** once. [Check eligibility first](#choose-an-install-option). Numbering starts at Step 1 for each install or restore run. The screen shows profile checks, backups, service registration, skin checks and activation. Keep power and SD connected throughout. A clean, verified installation requests one restart. Diagnostics and Uninstall never restart automatically.
+3. Choose one of the four **Install** options once. [Check eligibility first](#choose-an-install-option). Numbering starts at Step 1 for each install or restore run. The screen shows profile checks, backups, service registration, skin checks and activation. Keep power and SD connected throughout. A clean, verified installation requests one restart. Diagnostics and Uninstall never restart automatically.
 4. If the radio stays on, read the final lines and inspect `install.txt`. Do not force a restart, remove power or retry a write to clear a warning. If installation succeeds, test radio audio, factory navigation where available, both wired phone modes, navigation guidance, music and a second startup without the installer card.
 5. **EU and CN** — Enable the radio’s native Wi-Fi hotspot in access point only mode. Pair the phone via Bluetooth with USB disconnected. Check wireless Android Auto and then USB fallback. The installer adds a TCP 5288 rule for clients on the radio’s WLAN access point subnet. Use a private hotspot password. The scripts leave hotspot credentials alone.
 
