@@ -7,7 +7,7 @@
 **Toolbox prerequisite** — Install [MIB STD2 Toolbox](https://github.com/olli991/mib-std2-pq-zr-toolbox) on the radio first. Start with a FAT32 SD card already prepared with Toolbox, then add PQ Patches to that card. The installer card must have a `toolbox/` folder at its root. PQ Patches includes only a detection file in that folder.
 
 > [!WARNING]
-> **Remove existing CarPlay, Android Auto, Bluetooth and skin patches first.** This includes AAtoKombi, standalone WirelessBridge, Bluetooth cover art and custom skins. The checks cannot detect every modification, especially Bluetooth module changes. A pass cannot establish that the module is stock. Before copying the new menu or installing PQ Patches, use the previous patch’s own uninstall or restore procedure to return affected files to stock. Keep the original recovery card and backups. For R4 or an earlier PQ Patches version, see [existing installations](#existing-installations). If you cannot confirm a clean restore, stop before installing.
+> **Remove existing CarPlay, Android Auto, Bluetooth and skin patches first.** This includes AAtoKombi, standalone WirelessBridge, Bluetooth cover art and custom skins. The checks cannot detect every modification, especially Bluetooth module changes. A pass cannot establish that the module is stock. Before copying the new menu or installing PQ Patches, use the previous patch’s own uninstall or restore procedure to return affected files to stock. Keep the original recovery card and backups. For an earlier PQ Patches release or switching install options, see [existing installations](#existing-installations). If you cannot confirm a clean restore, stop before installing.
 
 ## Choose an install option
 
@@ -23,7 +23,7 @@ One **Combined** ZIP contains all four choices. After Diagnostics, select **one*
 > [!WARNING]
 > Only use the camera option with a low rear camera powered in reverse and **no parking sensors or parking assistance**. It requests immediate closure of the native view when leaving reverse. From the first reverse selection it can mute **genuine ParkPilot failures** for the ignition cycle. A lost feed can leave a blank screen. The installer checks firmware, not vehicle equipment. It does not change coding or camera power.
 
-To switch options or upgrade from rc.5, restore with the original card first. A working installation needs no reinstall just for the progress display. See [camera testing and limitations](Camera/REGIONAL.md).
+To switch options or upgrade from an earlier release, restore with the original matching SD card first. See [camera testing and limitations](Camera/REGIONAL.md).
 
 ## Features
 
@@ -60,7 +60,11 @@ CN PLUS and RoA NAV are unsupported. The supplied firmware packages did not cont
 
 ## Existing installations
 
-Do not copy the new menu over R4, an earlier release or another patch. You may lose access to its recovery scripts. Keep its matching SD card and backups. For R4, restore dots first, remove the cluster package and reboot. For other builds, follow their original uninstall procedure. If you have a working installation, you can keep it. There is no in-place upgrade.
+There is no in-place upgrade. Do not copy a new PQ Patches menu over an earlier release or another patch before restoring — doing so can overwrite the recovery scripts you need.
+
+- **Upgrading from an earlier PQ Patches release or switching options** (for example, adding or removing the camera fix or LegacyPQ): insert the **original matching installer SD card**, run **Customization → PQ_Patches → Uninstall / Restore**, reboot (and complete the Bluetooth recovery boot on EU/CN wireless installs), then copy the new menu and install fresh.
+- **Third-party patches** (AAtoKombi, standalone WirelessBridge, Bluetooth cover art, custom skins): restore them to stock using their own uninstallers first.
+- If you already have a working installation and do not need the new features or options, you can keep it as-is.
 
 ## Prepare two cards
 
