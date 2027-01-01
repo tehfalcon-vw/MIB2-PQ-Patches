@@ -9,18 +9,34 @@
 #define RING_SIZE 32u
 #define RING_MASK (RING_SIZE - 1u)
 
-/* Verified US Nav P0478T M30 entry points. */
+/* Verified PQ M30 entry points (defaults: US P0478T; overridable per region via -D). */
 typedef int (*orig_rx_filter_fn)(uint32_t ch, uint32_t id, uint32_t is_ext);
 typedef void (*orig_rx_dispatch_fn)(uint32_t obj, void *frame);
 typedef void (*orig_tick_fn)(void);
 typedef void *(*get_can_driver_fn)(void);
 typedef void (*send_can_frame_fn)(void *drv, const void *frame);
 
-#define ORIG_RX_FILTER   ((orig_rx_filter_fn)0x80439341u)
-#define ORIG_RX_DISPATCH ((orig_rx_dispatch_fn)0x80405d05u)
-#define ORIG_TICK        ((orig_tick_fn)0x8044eb79u)
-#define GET_CAN_DRIVER   ((get_can_driver_fn)0x80467029u)
-#define SEND_CAN_FRAME   ((send_can_frame_fn)0x80488587u)
+#ifndef ORIG_RX_FILTER_ADDR
+#define ORIG_RX_FILTER_ADDR   0x80439341u
+#endif
+#ifndef ORIG_RX_DISPATCH_ADDR
+#define ORIG_RX_DISPATCH_ADDR 0x80405d05u
+#endif
+#ifndef ORIG_TICK_ADDR
+#define ORIG_TICK_ADDR        0x8044eb79u
+#endif
+#ifndef GET_CAN_DRIVER_ADDR
+#define GET_CAN_DRIVER_ADDR   0x80467029u
+#endif
+#ifndef SEND_CAN_FRAME_ADDR
+#define SEND_CAN_FRAME_ADDR   0x80488587u
+#endif
+
+#define ORIG_RX_FILTER   ((orig_rx_filter_fn)ORIG_RX_FILTER_ADDR)
+#define ORIG_RX_DISPATCH ((orig_rx_dispatch_fn)ORIG_RX_DISPATCH_ADDR)
+#define ORIG_TICK        ((orig_tick_fn)ORIG_TICK_ADDR)
+#define GET_CAN_DRIVER   ((get_can_driver_fn)GET_CAN_DRIVER_ADDR)
+#define SEND_CAN_FRAME   ((send_can_frame_fn)SEND_CAN_FRAME_ADDR)
 
 struct __attribute__((packed)) M30CanFrame {
     uint32_t id;

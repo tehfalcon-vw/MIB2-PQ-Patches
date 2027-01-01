@@ -1,4 +1,4 @@
-"""Add optional LegacyPQ (US 0478T NAV Mk5/Red MFD) install choices to an RC6+ Combined ZIP.
+"""Add optional LegacyPQ (Mk5/Red MFD) install choices to an RC6+ Combined ZIP.
 
 Follows the same pattern as Camera/optional.py:
 - Adds PQLegacyPQ/ payload folder (m30_bridge_j5, mst2-legacy-can.jar, start/stop scripts,
@@ -6,9 +6,10 @@ Follows the same pattern as Camera/optional.py:
 - Adds two optional install entries directly in PQ_Patches (mst2-cluster-nav.esd):
     * Install + LegacyPQ (Mk5 Red MFD, keep camera)
     * Install + camera fix + LegacyPQ (Mk5 Red MFD)
-- Updates pq_main.sh so Install validates US-nav + PQLegacyPQ/MANIFEST + live J5 --check
-  before touching anything, installs LegacyPQ cleanly after RC6 activation, and
-  Uninstall / Restore automatically removes LegacyPQ before RC6's own restore.
+- Updates pq_main.sh so Install validates PQLegacyPQ/MANIFEST + live J5 --check
+  (auto-detecting P0478T-US, P0478T-EU-CN, or P0475T-RoA M30) before touching anything,
+  installs LegacyPQ cleanly after activation, and Uninstall / Restore automatically
+  removes LegacyPQ before PQ Patches' own restore.
 """
 import sys
 import tempfile
@@ -32,7 +33,7 @@ ESD_REPLACEMENT = ESD_ANCHOR + b'''
 
 keyValue
     value   String sys 0x00000000 0
-    label   "US 0478T NAV only. Mk5 Red MFD, dimmer & MFL."
+    label   "All 6 profiles. Mk5 Red MFD, dimmer & MFL."
     poll    0
 
 script
@@ -62,7 +63,6 @@ esac'''
 
 PREFLIGHT_ANCHOR = b'if [ "$action" != restore ] && { [ -z "$wid" ]'
 PREFLIGHT_INSERT = b'''if [ "$legacypq" = yes ]; then
-  [ "$profile_key" = US-nav ] || pq_abort "LegacyPQ requires US 0478T NAV."
   [ "$train" = "$expected_train" ] || pq_abort "Confirm the full firmware train for LegacyPQ."
   . "$scripts/lcan_common.sh"
   LPQ_SRC="$CARD/PQLegacyPQ"

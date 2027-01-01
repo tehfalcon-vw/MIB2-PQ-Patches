@@ -17,8 +17,8 @@ One **Combined** ZIP contains all four choices. After Diagnostics, select **one*
 |---|---|
 | **Install standard - keep factory camera** | All six profiles. Keeps the factory camera behavior and warnings. Choose this for CN, RoA, cars with parking assistance or if unsure. |
 | **Install + camera fix (mutes ParkPilot)** | US or EU P0478T NAV and PLUS only. The menu is shared. Unsupported profiles refuse this choice before installation. |
-| **Install + LegacyPQ (Mk5 Red MFD, keep camera)** | US P0478T NAV only. Adds Mk5 Red MFD DDP cluster support (factory + wired CarPlay/Android Auto), dimmer wheel fix, and MFL Up/Down seek on Audio & Nav pages. |
-| **Install + camera fix + LegacyPQ (Mk5 Red MFD)** | US P0478T NAV only. Installs both the aftermarket camera fix and LegacyPQ together. |
+| **Install + LegacyPQ (Mk5 Red MFD, keep camera)** | All six profiles (US/EU/CN P0478T, RoA P0475T). Adds Mk5 Red MFD DDP cluster support (factory + wired CarPlay/Android Auto), dimmer wheel fix, and MFL Up/Down seek on Audio & Nav pages. Hardware-verified on US P0478T NAV; other profiles M30-verified. |
+| **Install + camera fix + LegacyPQ (Mk5 Red MFD)** | US or EU P0478T NAV and PLUS only. Installs both the aftermarket camera fix and LegacyPQ together. |
 
 > [!WARNING]
 > Only use the camera option with a low rear camera powered in reverse and **no parking sensors or parking assistance**. It requests immediate closure of the native view when leaving reverse. From the first reverse selection it can mute **genuine ParkPilot failures** for the ignition cycle. A lost feed can leave a blank screen. The installer checks firmware, not vehicle equipment. It does not change coding or camera power.

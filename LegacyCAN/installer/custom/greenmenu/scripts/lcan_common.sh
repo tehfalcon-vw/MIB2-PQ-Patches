@@ -1,5 +1,5 @@
 #!/bin/ksh
-# Shared helpers for standalone LegacyCAN (US 0478T NAV Mk5/Red MFD) Green Menu scripts.
+# Shared helpers for LegacyPQ (PQ MIB2 Mk5/Red MFD) Green Menu scripts.
 # Coexists with an existing MIB2-PQ-Patches (mst2-cluster-nav Bundle 58) installation.
 # Never passes filenames directly to awk (MIB2 GNU awk 3.1.5 segfaults on missing files)
 # and never uses printf (not present on MIB2 QNX).
@@ -12,7 +12,7 @@ HMI_BAK=/tsd/hmi/runHMI.sh.bak
 BUNDLES=/tsd/hmi/HMI/config/bundles.properties
 BUNDLE_ID=59
 LCAN_TMP=/dev/shmem
-HMI_VERSIONS="H29.319.93"
+HMI_VERSIONS="H29.319.93 H29.319.76"
 
 lcan_card() {
   for f in MANIFEST .; do
@@ -41,7 +41,7 @@ lcan_check_version() {
 
 lcan_check_unit() {
   if [ ! -x /tsd/bin/sal/tsd.mibstd2.sal.main ]; then
-    echo "Aborted: /tsd/bin/sal/tsd.mibstd2.sal.main not found (not US 0478T)."
+    echo "Aborted: /tsd/bin/sal/tsd.mibstd2.sal.main not found (not PQ MIB2)."
     return 1
   fi
   if [ ! -f "$HMI_SH" ] || [ ! -f "$BUNDLES" ]; then

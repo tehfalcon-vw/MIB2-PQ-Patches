@@ -1,4 +1,5 @@
-// Shared-RAM ABI and installer helper for the US Nav P0478T M30 runtime CAN bridge.
+// Shared-RAM ABI and installer helper for the PQ MIB2 M30 runtime CAN bridge
+// (P0478T US / EU / CN and P0475T RoA).
 #pragma once
 #include <cstdint>
 #include <cstring>
@@ -50,11 +51,42 @@ struct PatchSite {
   uint32_t hook_target;
 };
 
+struct Profile {
+  const char *name;
+  PatchSite sites[3];
+};
+
 constexpr PatchSite P0478T_NAV_SITES[3] = {
     {0x803f64e0u, 0x80439340u, CODE_ADDR + 0u},
     {0x803f6514u, 0x80405d04u, CODE_ADDR + 4u},
     {0x80481856u, 0x8044eb78u, CODE_ADDR + 8u},
 };
+
+// All 6 PQ Patches regional M30 images collapse into 3 exact address sets:
+//   0: P0478T-US    (US-nav, US-plus)
+//   1: P0478T-EU-CN (EU-nav, EU-plus, CN-nav)
+//   2: P0475T-RoA   (RoA-plus)
+constexpr Profile PROFILES[3] = {
+    {"P0478T-US",
+     {
+         {0x803f64e0u, 0x80439340u, CODE_ADDR + 0u},
+         {0x803f6514u, 0x80405d04u, CODE_ADDR + 4u},
+         {0x80481856u, 0x8044eb78u, CODE_ADDR + 8u},
+     }},
+    {"P0478T-EU-CN",
+     {
+         {0x803f61e0u, 0x8043918cu, CODE_ADDR + 0u},
+         {0x803f6214u, 0x80405b74u, CODE_ADDR + 4u},
+         {0x804816a2u, 0x8044e9c4u, CODE_ADDR + 8u},
+     }},
+    {"P0475T-RoA",
+     {
+         {0x803f63b4u, 0x804391ecu, CODE_ADDR + 0u},
+         {0x803f63e8u, 0x80405bd0u, CODE_ADDR + 4u},
+         {0x80481702u, 0x8044ea24u, CODE_ADDR + 8u},
+     }},
+};
+constexpr unsigned NUM_PROFILES = sizeof(PROFILES) / sizeof(PROFILES[0]);
 
 inline uint32_t encodeThumbBl(uint32_t from_pc, uint32_t target) {
   int32_t diff = static_cast<int32_t>(target - (from_pc + 4u));

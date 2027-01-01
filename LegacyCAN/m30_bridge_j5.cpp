@@ -1,4 +1,4 @@
-// Native J5 A8 QNX Neutrino 6.5 ARMv7 daemon for US Nav P0478T.
+// Native J5 A8 QNX Neutrino 6.5 ARMv7 daemon for PQ MIB2 (P0478T US/EU/CN & P0475T RoA).
 // Launched from i.MX6 via `on -f J5 /tmp/m30_bridge_j5`.
 // Maps M30 DDR (0x80300000..0x805A0000) uncached, verifies & installs m30_hook.bin,
 // tails /tmp/legacy_can.bap (from i.MX6 LegacyCanBapBridge over Qnet), and runs legacy::Session.
@@ -215,23 +215,47 @@ int main(int argc, char **argv) {
     munmap_device_memory(mapped, M30_MAP_LEN);
   };
 
-  bool orig_ok = true;
-  bool hooked_ok = true;
+  // Auto-detect which PQ MIB2 M30 profile matches live RAM (stock, hooked, or partial).
+  int matched = -1;
+  bool orig_ok = false;
+  bool hooked_ok = false;
   bool any_hooked = false;
-  for (const auto &s : m30_bridge::P0478T_NAV_SITES) {
-    uint32_t cur = 0;
-    memcpy(&cur, ptr_at(s.addr), 4);
-    if (cur != m30_bridge::encodeThumbBl(s.addr, s.orig_target)) orig_ok = false;
-    if (cur == m30_bridge::encodeThumbBl(s.addr, s.hook_target)) any_hooked = true;
-    else hooked_ok = false;
+  for (unsigned pi = 0; pi < m30_bridge::NUM_PROFILES; pi++) {
+    bool p_orig = true;
+    bool p_hooked = true;
+    bool p_any_hooked = false;
+    bool p_valid_partial = true;
+    for (const auto &s : m30_bridge::PROFILES[pi].sites) {
+      uint32_t cur = 0;
+      memcpy(&cur, ptr_at(s.addr), 4);
+      const bool is_orig = (cur == m30_bridge::encodeThumbBl(s.addr, s.orig_target));
+      const bool is_hook = (cur == m30_bridge::encodeThumbBl(s.addr, s.hook_target));
+      if (!is_orig) p_orig = false;
+      if (is_hook) p_any_hooked = true;
+      else p_hooked = false;
+      if (!is_orig && !is_hook) p_valid_partial = false;
+    }
+    if (p_orig || p_hooked) {
+      matched = static_cast<int>(pi);
+      orig_ok = p_orig;
+      hooked_ok = p_hooked;
+      any_hooked = p_any_hooked;
+      break;
+    }
+    if (matched < 0 && p_any_hooked && p_valid_partial) {
+      matched = static_cast<int>(pi);
+      any_hooked = true;
+    }
   }
+  const m30_bridge::Profile *prof = (matched >= 0) ? &m30_bridge::PROFILES[matched] : nullptr;
 
   if (status_only) {
     bool healthy = hooked_ok && shm->magic == m30_bridge::SHM_MAGIC &&
                    shm->active == 1u && shm->stat_ticks > 0u;
-    char st[160];
+    char st[192];
     snprintf(st, sizeof(st),
-             "M30BRIDGE STATUS healthy=%u active=%u ticks=%u rx_ddp=%u tx_ddp=%u dim_rw=%u mfl_rw=%u",
+             "M30BRIDGE STATUS profile=%s healthy=%u active=%u ticks=%u rx_ddp=%u tx_ddp=%u dim_rw=%u mfl_rw=%u",
+             prof ? prof->name : "unknown",
              healthy ? 1u : 0u, static_cast<unsigned>(shm->active),
              static_cast<unsigned>(shm->stat_ticks),
              static_cast<unsigned>(shm->stat_rx_ddp),
@@ -244,20 +268,29 @@ int main(int argc, char **argv) {
   }
 
   if (check_only) {
-    if (orig_ok) log_msg("M30BRIDGE CHECK: stock P0478T M30 verified (ready to install)");
-    else if (hooked_ok) log_msg("M30BRIDGE CHECK: hook already installed");
-    else if (any_hooked) log_msg("M30BRIDGE CHECK: PARTIAL hook state (run --uninstall)");
-    else log_msg("M30BRIDGE CHECK: MISMATCH (unsupported firmware)");
+    char msg[128];
+    if (orig_ok && prof) {
+      snprintf(msg, sizeof(msg), "M30BRIDGE CHECK: stock %s M30 verified (ready to install)", prof->name);
+      log_msg(msg);
+    } else if (hooked_ok && prof) {
+      snprintf(msg, sizeof(msg), "M30BRIDGE CHECK: %s hook already installed", prof->name);
+      log_msg(msg);
+    } else if (any_hooked && prof) {
+      snprintf(msg, sizeof(msg), "M30BRIDGE CHECK: PARTIAL %s hook state (run --uninstall)", prof->name);
+      log_msg(msg);
+    } else {
+      log_msg("M30BRIDGE CHECK: MISMATCH (unsupported firmware)");
+    }
     cleanup_maps();
     return (orig_ok || hooked_ok) ? 0 : 3;
   }
 
   if (uninstall_only) {
-    if (any_hooked || orig_ok) {
+    if (prof && (any_hooked || orig_ok)) {
       shm->active = 0;
       __asm__ volatile("dsb" ::: "memory");
       // Repair every site that currently holds our hook encoding (even if mixed).
-      for (const auto &s : m30_bridge::P0478T_NAV_SITES) {
+      for (const auto &s : prof->sites) {
         uint32_t cur = 0;
         memcpy(&cur, ptr_at(s.addr), 4);
         if (cur == m30_bridge::encodeThumbBl(s.addr, s.hook_target)) {
@@ -265,7 +298,9 @@ int main(int argc, char **argv) {
         }
       }
       unlink(J5_PID_PATH);
-      log_msg("M30BRIDGE UNINSTALLED: stock M30 restored");
+      char msg[128];
+      snprintf(msg, sizeof(msg), "M30BRIDGE UNINSTALLED: stock %s M30 restored", prof->name);
+      log_msg(msg);
       cleanup_maps();
       return 0;
     }
@@ -274,8 +309,8 @@ int main(int argc, char **argv) {
     return 3;
   }
 
-  if (!orig_ok && !hooked_ok) {
-    log_msg("M30BRIDGE ERROR: P0478T M30 hook site mismatch");
+  if (!prof || (!orig_ok && !hooked_ok)) {
+    log_msg("M30BRIDGE ERROR: M30 hook site mismatch (unsupported firmware)");
     cleanup_maps();
     return 3;
   }
@@ -301,7 +336,8 @@ int main(int argc, char **argv) {
     }
   }
 
-  if (sizeof(M30_HOOK_BIN) == 0 || sizeof(M30_HOOK_BIN) > 4096) {
+  const M30HookBlob &hook_blob = M30_HOOK_BINS[matched];
+  if (hook_blob.len == 0 || hook_blob.len > 4096) {
     log_msg("M30BRIDGE ERROR: invalid embedded m30_hook.bin");
     cleanup_maps();
     return 4;
@@ -323,7 +359,7 @@ int main(int argc, char **argv) {
   if (hooked_ok) {
     shm->active = 0;
     __asm__ volatile("dsb" ::: "memory");
-    for (const auto &s : m30_bridge::P0478T_NAV_SITES) {
+    for (const auto &s : prof->sites) {
       write_bl(s.addr, m30_bridge::encodeThumbBl(s.addr, s.orig_target));
     }
     usleep(30000);
@@ -331,10 +367,10 @@ int main(int argc, char **argv) {
   }
 
   if (orig_ok) {
-    memcpy(ptr_at(m30_bridge::CODE_ADDR), M30_HOOK_BIN, sizeof(M30_HOOK_BIN));
+    memcpy(ptr_at(m30_bridge::CODE_ADDR), hook_blob.data, hook_blob.len);
     m30_bridge::initShm(shm); // active = 0
     __asm__ volatile("dsb" ::: "memory");
-    for (const auto &s : m30_bridge::P0478T_NAV_SITES) {
+    for (const auto &s : prof->sites) {
       write_bl(s.addr, m30_bridge::encodeThumbBl(s.addr, s.hook_target));
     }
     // Publish active = 1 only AFTER code, shm, and all three BL hooks are written.
@@ -497,7 +533,7 @@ int main(int argc, char **argv) {
   // Clean shutdown: disable hook and restore original M30 BL sites.
   shm->active = 0;
   __asm__ volatile("dsb" ::: "memory");
-  for (const auto &s : m30_bridge::P0478T_NAV_SITES) {
+  for (const auto &s : prof->sites) {
     write_bl(s.addr, m30_bridge::encodeThumbBl(s.addr, s.orig_target));
   }
   unlink(J5_PID_PATH);
