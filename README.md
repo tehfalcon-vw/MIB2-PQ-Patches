@@ -101,22 +101,26 @@ The installer saves originals in `PQ-Patches-backup/` and, where applicable, `PQ
 | Report or screen | Next step |
 |---|---|
 | Closest profile or different files | The named components differ or are missing. Compare the full train and undo existing modifications with their original tools. A partial match never authorizes installation. |
-| SD and menu differ, missing asset or wrong manifest | Keep the backups. Verify the matching ZIP, folder layout and copied menu version. |
-| Unexpected skin or configuration | Restore original skin1 and configuration with the earlier patch’s matching backup. Never substitute files from another radio. |
+| SD and menu differ, missing asset or wrong manifest | Keep the backups. Verify the matching ZIP, folder layout (`PQLegacyPQ/` included) and copied menu version. |
+| Unexpected skin or configuration | Restore original `skin1` and configuration with the earlier patch’s matching backup. Never substitute files from another radio. |
 | Disabled, guard flag or missing dots | Preserve the history and use the matching Uninstall option if removal is safe. |
 | Busy, interrupted, missing backup or later edit | Stop. Keep the SD and power connected. Save the log and request help before rebooting or writing again. |
 | PASS but no guidance or wireless connection | Check NavSD capability, the phone app, pairing and hotspot mode. Diagnostics checks installed files and startup state. It cannot verify a live phone session. |
+| Camera option refused or reverse-view issue | The camera fix requires US or EU P0478T and is only for reverse-powered aftermarket cameras without ParkPilot. Restore and choose a non-camera option if you have ParkPilot or another region. |
+| LegacyPQ: Red MFD shows only "Apple CarPlay" or no CarPlay nav | Most wireless CarPlay adapters do not emit MIB2 BAP metadata. Test with a **wired USB** connection and confirm PQ Patches (Bundle 58) is enabled in Diagnostics. |
+| LegacyPQ: J5 M30 check failed or crash-guard disabled | LegacyPQ auto-disables after 2 failed boots and never writes flash. A J5 M30 check failure means the M30 firmware does not match a verified profile; stop and send `diagnose.txt` / `install.txt`. |
 
 ## What to send us
 
 1. If the radio is stable and no write is in progress, insert the same installer card and open **Customization → PQ_Patches → Diagnostics v3**. Run it after the problem and before restoring if possible. Wait for the saved path. If you see an older menu, keep the matching recovery card and report its version.
 2. Open `PQ-Patches-Logs/` on the SD card. Each action gets its own folder named `<radio-epoch>-<action>-<sequence>`. The number is the radio clock in seconds, which can be wrong. A missing clock produces `undated`. The sequence prevents overwriting earlier runs. Match the path shown on screen.
-3. Review the text files, zip only the relevant run folders and send them privately to the maintainer. Include the full software train, NAV or PLUS, what you selected, what happened and whether a reboot was involved. For projection problems add the phone model, OS version and whether CarPlay or Android Auto was connected.
+3. Review the text files, zip only the relevant run folders and send them privately to the maintainer. Include the full software train, NAV or PLUS, **which install option you selected** (standard, camera fix, LegacyPQ, or both), what happened and whether a reboot was involved. For cluster or projection issues, include your cluster type (White/Color BAP vs Mk5 Red MFD), phone model, OS version, and whether you connected **wired USB or wireless**.
 
 | Problem | Files to include |
 |---|---|
-| Compatibility question or PLUS identification | Latest `diagnose.txt` |
+| Compatibility question, PLUS identification, or component mismatch | Latest `diagnose.txt` (if an unrecognized `MIBHMI.jxe` is reported and the maintainer requests it, dump via **Toolbox → Dump → Dump HMI**) |
 | Failed install, missing arrows, unexpected reboot or missing dots | Matching `install.txt` and a fresh `diagnose.txt` after the issue. Include the pre-install report if available. |
+| LegacyPQ / Mk5 Red MFD, dimmer, or MFL issue | Matching `install.txt`, fresh `diagnose.txt`, cluster type, wired vs wireless connection, and a cropped photo of the MFD or status output if helpful. |
 | Restore or rollback trouble | Relevant `restore.txt`, original `install.txt` and the latest available `diagnose.txt`. Automatic rollback appears in the install log. |
 | No log or incomplete run | Send any partial file (including `install.stderr` if present) and a photo of the final screen with personal information cropped out. Avoid repeating a failed write to generate logs. |
 
