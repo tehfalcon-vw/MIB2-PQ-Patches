@@ -39,6 +39,8 @@ PQ Patches adds phone navigation and music information to the display between th
 | **Wireless Android Auto** | EU and CN use a modified [WirelessBridge](https://github.com/kkrvch/mib-std2-wirelessbridge/tree/8fd6e41cac36e3b1757bd70cc677c391169a5399) to connect through Bluetooth and the radio’s native Wi-Fi hotspot. CarPlay remains wired. |
 | **Aftermarket camera fix (optional)** | Immediately closes the native camera view when leaving reverse on US/EU P0478T units fitted with a reverse-powered aftermarket camera and no ParkPilot. |
 | **LegacyPQ — Mk5 Red MFD, dimmer & MFL (optional)** | Eliminates the external CAN bridge on Mk5 / legacy PQ cars with a Red MFD (DDP cluster). Adds screen brightness & dimmer wheel scaling, MFL Up/Down seek on both Audio and Nav pages, and simultaneous switchable Red MFD Audio & Nav pages (factory Radio/Media/Nav plus wired CarPlay & Android Auto track info and 2-line street/distance + turn arrows). RAM-only M30 runtime hook (never modifies M30 flash). |
+| **Safe in-place upgrades & option switching** | Upgrade directly from RC5+ to newer releases or switch options (e.g. add/remove camera fix or LegacyPQ) without uninstalling first. Verifies original factory backups before touching anything and keeps an atomic rollback snapshot. |
+| **In-place patched `MIBHMI.jxe` compatibility** | Allows same-byte-size in-place `MIBHMI.jxe` patches (such as MIB2 Toolbox VIM/disclaimer patches or minor factory revisions) across all 6 profiles while keeping strict CRC32+size verification on all 9 native firmware binaries. |
 
 ![MIB2 main menu with Images selected against the blue CN dots background](docs/images/cn-dots.png)
 
@@ -48,16 +50,16 @@ Cluster features depend on your phone app and instrument cluster. PLUS needs a N
 
 Check the **full train** in Service Mode. These are the only supported combinations. The automatic selector compares six native components, checks the reported train when available, and verifies HMI and payload files. Every row requires `skin1`. There is no manual override.
 
-| Exact train | Variant | HMI | CarPlay + wired Android Auto cluster patches | Skin | Wireless Android Auto | Camera fix (optional) | LegacyPQ (optional) |
-|---|---|---|---|---|---|---|---|
-| `MST2_US_VW_PQ_P0478T` | NAV | H29.319.93 | Both | CN dots, two stock configurations | No | Yes | Yes (hardware-verified) |
-| `MST2_US_VW_PQ_P0478T` | PLUS | H29.319.93 | Both | CN dots | No | Yes | Yes (M30-verified) |
-| `MST2_EU_VW_PQ_P0478T` | NAV | H29.319.93 | Both | EU-specific CN dots | WirelessBridge | Yes | Yes (M30-verified) |
-| `MST2_EU_VW_PQ_P0478T` | PLUS | H29.319.93 | Both | EU-specific CN dots | WirelessBridge | Yes | Yes (M30-verified) |
-| `MST2_CN_VW_PQ_P0478T` | NAV | H29.319.93 | Both | Factory dots preserved | WirelessBridge | No | Yes (M30-verified) |
-| `MST2_RoA_VW_PQ_P0475T` | PLUS | H29.319.76 | Both | RoA-specific CN dots | No | No | Yes (M30-verified) |
+| Exact train | Variant | HMI | CarPlay + wired AA cluster | Vehicle / Sport / Offroad + live CAN | Skin | Wireless AA | Camera fix (optional) | LegacyPQ (optional) |
+|---|---|---|---|---|---|---|---|---|
+| `MST2_US_VW_PQ_P0478T` | NAV | H29.319.93 | Both | Yes (hardware-verified) | CN dots, two stock configs | No | Yes | Yes (hardware-verified) |
+| `MST2_US_VW_PQ_P0478T` | PLUS | H29.319.93 | Both | Yes (M30-verified) | CN dots | No | Yes | Yes (M30-verified) |
+| `MST2_EU_VW_PQ_P0478T` | NAV | H29.319.93 | Both | Yes (M30-verified) | EU-specific CN dots | WirelessBridge | Yes | Yes (M30-verified) |
+| `MST2_EU_VW_PQ_P0478T` | PLUS | H29.319.93 | Both | Yes (M30-verified) | EU-specific CN dots | WirelessBridge | Yes | Yes (M30-verified) |
+| `MST2_CN_VW_PQ_P0478T` | NAV | H29.319.93 | Both | Yes (M30-verified) | Factory dots preserved | WirelessBridge | No | Yes (M30-verified) |
+| `MST2_RoA_VW_PQ_P0475T` | PLUS | H29.319.76 | Both | Yes (M30-verified) | RoA-specific CN dots | No | No | Yes (M30-verified) |
 
-CN PLUS and RoA NAV are unsupported. The supplied firmware packages did not contain those variants. Delphi, Harman, ZR, other regions and other trains are outside this release. **US P0478T NAV** (including CN dots, wired CarPlay cluster patches, camera fix, and LegacyPQ on a Mk5 Red MFD) is hardware-verified on a real unit; **all other profiles (US PLUS, EU, CN, RoA) and WirelessBridge remain experimental** (emulation- and M30-verified). See [test scope and results](Regions/combined/VALIDATION.md).
+All six profiles also support **in-place upgrades (RC5+ → RC9+)** and **same-size in-place patched `MIBHMI.jxe`** builds (e.g. MIB2 Toolbox VIM/disclaimer patches). CN PLUS and RoA NAV are unsupported (the supplied firmware packages did not contain those variants). Delphi, Harman, ZR, other regions and other trains are outside this release. **US P0478T NAV** (including CN dots, wired CarPlay cluster patches, Vehicle/Sport/Offroad with live Coolant Temp & Steering Angle, camera fix, and LegacyPQ on a Mk5 Red MFD) is hardware-verified on a real unit; **all other profiles (US PLUS, EU, CN, RoA) and WirelessBridge remain experimental** (emulation- and M30-verified). See [test scope and results](Regions/combined/VALIDATION.md).
 
 ## Existing installations
 
@@ -76,7 +78,7 @@ CN PLUS and RoA NAV are unsupported. The supplied firmware packages did not cont
 ## Install
 
 1. While parked with stable power, disconnect other Toolbox media. Insert the installer in SD1. In Green Engineering Menu open **MIB STD2 Toolbox → Customization → GreenMenu → Copy custom Green Engineering Menu screens and scripts to unit**. Wait for completion and reopen the menu.
-2. Open **Customization → PQ_Patches**. Confirm **PQ Patches rc.9**. Choose **Diagnostics v3**. Check the region, variant and full train. Proceed only if the expected profile shows `PASS … ready for Install` and the report ends with `END diagnose exit=0`. Confirm any previous Bluetooth or skin changes have been removed.
+2. Open **Customization → PQ_Patches**. Confirm **PQ Patches rc.9**. Choose **Diagnostics v3**. Check the region, variant and full train. Proceed only if the expected profile shows `PASS … ready for Install` (or `PASS … ready for In-Place Upgrade` on an existing PQ Patches unit) and the report ends with `END diagnose exit=0`. Confirm any previous third-party Bluetooth or skin changes have been removed.
 3. Choose one of the four **Install** options once. [Check eligibility first](#choose-an-install-option). Numbering starts at Step 1 for each install or restore run. The screen shows profile checks, backups, service registration, skin checks and activation. Keep power and SD connected throughout. A clean, verified installation requests one restart. Diagnostics and Uninstall never restart automatically.
 4. If the radio stays on, read the final lines and inspect `install.txt`. Do not force a restart, remove power or retry a write to clear a warning. If installation succeeds, test radio audio, factory navigation where available, both wired phone modes, navigation guidance, music and a second startup without the installer card.
 5. **EU and CN** — Enable the radio’s native Wi-Fi hotspot in access point only mode. Pair the phone via Bluetooth with USB disconnected. Check wireless Android Auto and then USB fallback. The installer adds a TCP 5288 rule for clients on the radio’s WLAN access point subnet. Use a private hotspot password. The scripts leave hotspot credentials alone.
