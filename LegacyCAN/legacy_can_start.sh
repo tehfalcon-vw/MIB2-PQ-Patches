@@ -49,20 +49,39 @@ done
 [ -e "$ENABLE_FLAG" ] || exit 0
 [ -n "$BIN_SRC" ] && [ -f "$BIN_SRC" ] || { log "Missing m30_bridge_j5"; exit 1; }
 
-# 2. 2-boot crash-guard (fail CLOSED if counter is unreadable or unwritable).
+# 2. 3-boot crash-guard with 5-minute window (fail CLOSED if counter is unwritable).
+# Stores "<count> <epoch>". Resets count to 0 if >= 300s elapsed OR if the clock jumped
+# backward on an overnight cold boot (00:00:01 unsynced RTC), so normal short wakes
+# hours/days apart never accumulate and disable LegacyPQ.
+NOW_S=$(/bin/date -t 2>/dev/null || echo 0)
+case "$NOW_S" in
+  ''|*[!0-9]*) NOW_S=0 ;;
+esac
 count=0
+prev_ts=0
 if [ -f "$CRASH_FILE" ]; then
-  read count < "$CRASH_FILE" 2>/dev/null || { log "Unreadable $CRASH_FILE; aborting"; exit 1; }
+  read count prev_ts < "$CRASH_FILE" 2>/dev/null || { log "Unreadable $CRASH_FILE; aborting"; exit 1; }
 fi
 case "$count" in
   ''|*[!0-9]*) log "Invalid $CRASH_FILE value; failing closed"; exit 1 ;;
 esac
-if [ "$count" -ge 2 ]; then
-  log "Crash-guard tripped (count=$count); disabling legacy_can"
+case "$prev_ts" in
+  ''|*[!0-9]*) prev_ts=0 ;;
+esac
+if [ "$prev_ts" -gt 0 ] && [ "$NOW_S" -gt 0 ]; then
+  if [ "$NOW_S" -lt "$prev_ts" ] || [ $((NOW_S - prev_ts)) -ge 300 ]; then
+    if [ "$count" -gt 0 ]; then
+      log "Cold boot or >5m since last start (count=$count); resetting crash-guard"
+    fi
+    count=0
+  fi
+fi
+if [ "$count" -ge 3 ]; then
+  log "Crash-guard tripped (count=$count within 5m); disabling legacy_can"
   rm -f "$ENABLE_FLAG" 2>/dev/null || true
   exit 0
 fi
-if ! echo $((count + 1)) > "$CRASH_FILE" 2>/dev/null; then
+if ! echo "$((count + 1)) $NOW_S" > "$CRASH_FILE" 2>/dev/null; then
   log "Cannot write crash counter $CRASH_FILE (read-only?); failing closed"
   exit 1
 fi
@@ -94,12 +113,12 @@ log "Launched m30_bridge_j5 on J5"
 
 (
   trap '' HUP
-  sleep 60
+  sleep 25
   if on -f J5 /tmp/m30_bridge_j5 --status >> "$LOG" 2>&1; then
-    echo 0 > "$CRASH_FILE" 2>/dev/null || true
-    log "Healthy 60s J5 status; crash-guard reset"
+    echo "0 $(/bin/date -t 2>/dev/null || echo 0)" > "$CRASH_FILE" 2>/dev/null || true
+    log "Healthy 25s J5 status; crash-guard reset"
   else
-    log "J5 status unhealthy at 60s; keeping crash count"
+    log "J5 status unhealthy at 25s; keeping crash count"
   fi
 ) < /dev/null > /dev/null 2>&1 &
 exit 0

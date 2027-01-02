@@ -1,0 +1,33 @@
+###########################################################################################
+#
+# PQ Vehicle Menu + Sport Monitor + Offroad (Bundle 57) + 10s CAN Sniffer
+# Main -> MIB STD2 Toolbox Main -> Customization -> VehicleSport_Test
+#
+###########################################################################################
+screen VehicleSport_Test Customization
+
+keyValue
+    value   String sys 0x00000000 0
+    label   "Vehicle + Sport + Offroad (Bundle 57) + 10s CAN Sniffer"
+    poll    0
+
+keyValue
+    value   String sys 0x00000000 0
+    label   "Coexists with PQ Patches (58) & LegacyPQ (59). Reversible."
+    poll    0
+
+script
+    value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/vsport_install.sh"
+    label   "1. Install Vehicle + Sport + Offroad (reboot after)"
+
+script
+    value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/vsport_status.sh"
+    label   "2. Live Status and Log"
+
+script
+    value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/vsport_uninstall.sh"
+    label   "3. Uninstall Vehicle + Sport + Offroad (keeps other patches)"
+
+script
+    value   sys 1 0x0100 "/tsd/etc/persistence/esd/scripts/vsport_sniff.sh"
+    label   "4. Sniff Infotainment CAN (10s, saves to SD)"

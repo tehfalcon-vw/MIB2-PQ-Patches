@@ -153,6 +153,8 @@ int main(int argc, char **argv) {
   bool check_only = false;
   bool status_only = false;
   bool uninstall_only = false;
+  bool telem_only = false;
+  uint32_t sniff_ms = 0;
   uint32_t max_ms = 0; // 0 = run until SIGTERM/SIGINT
   const char *bap_path = "/tmp/legacy_can.bap";
 
@@ -160,12 +162,22 @@ int main(int argc, char **argv) {
     if (strcmp(argv[i], "--check") == 0) check_only = true;
     else if (strcmp(argv[i], "--status") == 0) status_only = true;
     else if (strcmp(argv[i], "--uninstall") == 0) uninstall_only = true;
+    else if (strcmp(argv[i], "--telem-only") == 0) telem_only = true;
+    else if (strncmp(argv[i], "--sniff-ms=", 11) == 0) {
+      const char *p = argv[i] + 11;
+      uint32_t v = 0;
+      while (*p >= '0' && *p <= '9') v = v * 10u + static_cast<uint32_t>(*p++ - '0');
+      sniff_ms = v;
+    }
     else if (strncmp(argv[i], "--bap=", 6) == 0) bap_path = argv[i] + 6;
     else if (strncmp(argv[i], "--duration-ms=", 14) == 0) {
       const char *p = argv[i] + 14;
       uint32_t v = 0;
       while (*p >= '0' && *p <= '9') v = v * 10u + static_cast<uint32_t>(*p++ - '0');
       max_ms = v;
+    } else {
+      log_msg("M30BRIDGE ERROR: unknown argument");
+      return 2;
     }
   }
   g_tailer.path = bap_path;
@@ -254,9 +266,10 @@ int main(int argc, char **argv) {
                    shm->active == 1u && shm->stat_ticks > 0u;
     char st[192];
     snprintf(st, sizeof(st),
-             "M30BRIDGE STATUS profile=%s healthy=%u active=%u ticks=%u rx_ddp=%u tx_ddp=%u dim_rw=%u mfl_rw=%u",
+             "M30BRIDGE STATUS profile=%s healthy=%u active=%u telem_only=%u ticks=%u rx_ddp=%u tx_ddp=%u dim_rw=%u mfl_rw=%u",
              prof ? prof->name : "unknown",
              healthy ? 1u : 0u, static_cast<unsigned>(shm->active),
+             static_cast<unsigned>(shm->telem_only),
              static_cast<unsigned>(shm->stat_ticks),
              static_cast<unsigned>(shm->stat_rx_ddp),
              static_cast<unsigned>(shm->stat_tx_ddp),
@@ -283,6 +296,151 @@ int main(int argc, char **argv) {
     }
     cleanup_maps();
     return (orig_ok || hooked_ok) ? 0 : 3;
+  }
+
+  // Install signal handlers before any hook mutation (including --sniff-ms).
+  signal(QNX_SIGINT, on_signal);
+  signal(QNX_SIGTERM, on_signal);
+
+  if (sniff_ms > 0u) {
+    if (!prof || (!orig_ok && !hooked_ok)) {
+      log_msg("M30BRIDGE SNIFF ERROR: unsupported M30 profile");
+      cleanup_maps();
+      return 3;
+    }
+    bool temp_installed = false;
+    if (orig_ok) {
+      const M30HookBlob &hb = M30_HOOK_BINS[matched];
+      memcpy(ptr_at(m30_bridge::CODE_ADDR), hb.data, hb.len);
+      m30_bridge::initShm(shm);
+      __asm__ volatile("dsb" ::: "memory");
+      for (const auto &s : prof->sites) {
+        write_bl(s.addr, m30_bridge::encodeThumbBl(s.addr, s.hook_target));
+      }
+      shm->active = 1;
+      __asm__ volatile("dsb" ::: "memory");
+      temp_installed = true;
+    } else if (shm->magic != m30_bridge::SHM_MAGIC || shm->active != 1u) {
+      log_msg("M30BRIDGE SNIFF ERROR: hook present but Shm inactive");
+      cleanup_maps();
+      return 4;
+    } else {
+      // Verify the already-running M30 hook supports the sniff ring.
+      shm->sniff_ready = 0;
+      __asm__ volatile("dsb" ::: "memory");
+      usleep(60000);
+      __asm__ volatile("dmb" ::: "memory");
+      if (shm->sniff_ready != 1u) {
+        log_msg("M30BRIDGE SNIFF: running hook lacks sniffer support (rc=5)");
+        cleanup_maps();
+        return 5;
+      }
+    }
+
+    // Arm non-disruptive sniff ring for sniff_ms milliseconds.
+    // Ignore further signals during disarm/restore so a second SIGTERM cannot interrupt mid-write.
+    signal(QNX_SIGINT, reinterpret_cast<sig_handler_t>(1));
+    signal(QNX_SIGTERM, reinterpret_cast<sig_handler_t>(1));
+
+    shm->sniff_active = 0;
+    __asm__ volatile("dsb" ::: "memory");
+    usleep(20000);
+    memset(shm->sniff_rejected, 0, sizeof(shm->sniff_rejected));
+    shm->sniff_head = 0;
+    shm->sniff_tail = 0;
+    shm->sniff_drops = 0;
+    __asm__ volatile("dsb" ::: "memory");
+    shm->sniff_active = 1;
+    __asm__ volatile("dsb" ::: "memory");
+
+    struct SniffEntry {
+      uint32_t id;
+      uint32_t count;
+      uint8_t extra;
+      uint8_t dlc;
+      uint8_t data[8];
+    };
+    static SniffEntry seen[128];
+    unsigned num_seen = 0;
+    uint32_t total_frames = 0;
+    const uint32_t st0 = monotonic_ms();
+    const uint32_t max_iters = (sniff_ms / 5u) + 400u;
+    uint32_t iters = 0;
+    while (!g_stop && (monotonic_ms() - st0) < sniff_ms && iters < max_iters) {
+      while (shm->sniff_tail != shm->sniff_head) {
+        uint32_t tail = shm->sniff_tail;
+        __asm__ volatile("dmb" ::: "memory");
+        m30_bridge::CanFrame f = shm->sniff_ring[tail & m30_bridge::SNIFF_RING_MASK];
+        __asm__ volatile("dmb" ::: "memory");
+        shm->sniff_tail = tail + 1u;
+        total_frames++;
+        unsigned idx = 0;
+        for (; idx < num_seen; idx++) {
+          if (seen[idx].id == f.id) break;
+        }
+        if (idx == num_seen && num_seen < 128u) {
+          seen[num_seen].id = f.id;
+          seen[num_seen].count = 0;
+          seen[num_seen].extra = f.is_ext;
+          num_seen++;
+        }
+        if (idx < num_seen) {
+          seen[idx].count++;
+          seen[idx].extra = f.is_ext;
+          seen[idx].dlc = f.dlc;
+          memcpy(seen[idx].data, f.data, 8);
+        }
+      }
+      usleep(5000);
+      iters++;
+    }
+
+    // Ignore further signals during disarm/restore so a second SIGTERM cannot interrupt mid-write.
+    signal(QNX_SIGINT, reinterpret_cast<sig_handler_t>(1));
+    signal(QNX_SIGTERM, reinterpret_cast<sig_handler_t>(1));
+
+    shm->sniff_active = 0;
+    __asm__ volatile("dsb" ::: "memory");
+    usleep(30000);
+    memset(shm->sniff_rejected, 0, sizeof(shm->sniff_rejected));
+    __asm__ volatile("dsb" ::: "memory");
+
+    if (temp_installed) {
+      shm->active = 0;
+      __asm__ volatile("dsb" ::: "memory");
+      for (const auto &s : prof->sites) {
+        write_bl(s.addr, m30_bridge::encodeThumbBl(s.addr, s.orig_target));
+      }
+    }
+
+    // Insertion-sort by CAN ID.
+    for (unsigned i = 1; i < num_seen; i++) {
+      SniffEntry cur = seen[i];
+      unsigned j = i;
+      while (j > 0 && seen[j - 1].id > cur.id) {
+        seen[j] = seen[j - 1];
+        j--;
+      }
+      seen[j] = cur;
+    }
+
+    char line[128];
+    snprintf(line, sizeof(line), "M30BRIDGE SNIFF profile=%s ms=%u ids=%u frames=%u drops=%u",
+             prof->name, static_cast<unsigned>(sniff_ms), num_seen,
+             static_cast<unsigned>(total_frames), static_cast<unsigned>(shm->sniff_drops));
+    log_msg(line);
+    for (unsigned i = 0; i < num_seen; i++) {
+      const auto &e = seen[i];
+      snprintf(line, sizeof(line),
+               "  0x%03X %-5s cnt=%-4u dlc=%u %02X %02X %02X %02X %02X %02X %02X %02X",
+               static_cast<unsigned>(e.id), e.extra ? "EXTRA" : "STOCK",
+               static_cast<unsigned>(e.count), static_cast<unsigned>(e.dlc),
+               e.data[0], e.data[1], e.data[2], e.data[3],
+               e.data[4], e.data[5], e.data[6], e.data[7]);
+      log_msg(line);
+    }
+    cleanup_maps();
+    return 0;
   }
 
   if (uninstall_only) {
@@ -369,6 +527,7 @@ int main(int argc, char **argv) {
   if (orig_ok) {
     memcpy(ptr_at(m30_bridge::CODE_ADDR), hook_blob.data, hook_blob.len);
     m30_bridge::initShm(shm); // active = 0
+    shm->telem_only = telem_only ? 1u : 0u;
     __asm__ volatile("dsb" ::: "memory");
     for (const auto &s : prof->sites) {
       write_bl(s.addr, m30_bridge::encodeThumbBl(s.addr, s.hook_target));
@@ -380,6 +539,52 @@ int main(int argc, char **argv) {
 
   signal(QNX_SIGINT, on_signal);
   signal(QNX_SIGTERM, on_signal);
+
+  if (telem_only) {
+    const uint32_t t0 = monotonic_ms();
+    uint32_t last_telem_ms = t0;
+    log_msg("M30BRIDGE RUNNING (telem-only)");
+    while (!g_stop) {
+      const uint32_t now = monotonic_ms();
+      if (max_ms && (now - t0) >= max_ms) break;
+      if ((now - last_telem_ms) >= 250u) {
+        last_telem_ms = now;
+        uint32_t cvalid = shm->telem_coolant_valid;
+        uint32_t craw = shm->telem_coolant_raw;
+        uint32_t ovalid = shm->telem_oil_valid;
+        uint32_t oraw = shm->telem_oil_raw;
+        uint32_t svalid = shm->telem_steer_valid;
+        uint32_t sraw = shm->telem_steer_raw;
+        if (cvalid || ovalid || svalid) {
+          int coolant_c = cvalid ? (static_cast<int>(craw * 3u + 2u) / 4 - 48) : 0;
+          int oil_c = ovalid ? (static_cast<int>(oraw) - 60) : 0;
+          int steer_mag = static_cast<int>((sraw & 0x7FFFu) * 7u / 160u);
+          int steer_deg = (sraw & 0x8000u) ? -steer_mag : steer_mag;
+          int tfd = open("/tmp/pq_sport_telem", QNX_O_WRONLY | QNX_O_CREAT | QNX_O_TRUNC, 0644);
+          if (tfd >= 0) {
+            char tbuf[96];
+            int tn = snprintf(tbuf, sizeof(tbuf), "%u %d %u %d %u %d\n",
+                              static_cast<unsigned>(cvalid), coolant_c,
+                              static_cast<unsigned>(ovalid), oil_c,
+                              static_cast<unsigned>(svalid), steer_deg);
+            if (tn > 0) (void)write(tfd, tbuf, static_cast<unsigned>(tn));
+            close(tfd);
+          }
+        }
+      }
+      usleep(50000);
+    }
+    shm->active = 0;
+    __asm__ volatile("dsb" ::: "memory");
+    for (const auto &s : prof->sites) {
+      write_bl(s.addr, m30_bridge::encodeThumbBl(s.addr, s.orig_target));
+    }
+    unlink(J5_PID_PATH);
+    unlink("/tmp/pq_sport_telem");
+    log_msg("M30BRIDGE STOPPED (telem-only)");
+    cleanup_maps();
+    return 0;
+  }
 
   legacy::Session &g_audio = *new (g_audio_buf) legacy::Session();
   legacy::Session &g_nav = *new (g_nav_buf) legacy::Session();
@@ -403,6 +608,7 @@ int main(int argc, char **argv) {
   };
 
   uint32_t last_diag_ms = t0;
+  uint32_t last_telem_ms = t0;
   m30_bridge::CanFrame last_rx{};
   m30_bridge::CanFrame last_tx{};
   bool has_rx = false, has_tx = false;
@@ -490,6 +696,32 @@ int main(int argc, char **argv) {
         r.batch_idx = 0;
         s.start(now);
         r.batch_start = now;
+      }
+    }
+
+    if ((now - last_telem_ms) >= 250u) {
+      last_telem_ms = now;
+      uint32_t cvalid = shm->telem_coolant_valid;
+      uint32_t craw = shm->telem_coolant_raw;
+      uint32_t ovalid = shm->telem_oil_valid;
+      uint32_t oraw = shm->telem_oil_raw;
+      uint32_t svalid = shm->telem_steer_valid;
+      uint32_t sraw = shm->telem_steer_raw;
+      if (cvalid || ovalid || svalid) {
+        int coolant_c = cvalid ? (static_cast<int>(craw * 3u + 2u) / 4 - 48) : 0;
+        int oil_c = ovalid ? (static_cast<int>(oraw) - 60) : 0;
+        int steer_mag = static_cast<int>((sraw & 0x7FFFu) * 7u / 160u);
+        int steer_deg = (sraw & 0x8000u) ? -steer_mag : steer_mag;
+        int tfd = open("/tmp/pq_sport_telem", QNX_O_WRONLY | QNX_O_CREAT | QNX_O_TRUNC, 0644);
+        if (tfd >= 0) {
+          char tbuf[96];
+          int tn = snprintf(tbuf, sizeof(tbuf), "%u %d %u %d %u %d\n",
+                            static_cast<unsigned>(cvalid), coolant_c,
+                            static_cast<unsigned>(ovalid), oil_c,
+                            static_cast<unsigned>(svalid), steer_deg);
+          if (tn > 0) (void)write(tfd, tbuf, static_cast<unsigned>(tn));
+          close(tfd);
+        }
       }
     }
 

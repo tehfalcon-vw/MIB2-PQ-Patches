@@ -100,7 +100,7 @@ if [ ! -e /dev/shmem/mst2-cluster-nav-booted ] && mcn_preloaded; then
     case "$MCN_T" in
       ''|*[!0-9]*) MCN_T= ;;
     esac
-    if [ -n "$MCN_T" -a -n "$MCN_NOW" ] && [ $((MCN_NOW - MCN_T)) -ge $MCN_LOOP_S ]; then
+    if [ -n "$MCN_T" -a -n "$MCN_NOW" ] && { [ "$MCN_NOW" -lt "$MCN_T" ] || [ $((MCN_NOW - MCN_T)) -ge $MCN_LOOP_S ]; }; then
       /bin/rm -f $MCN/boot-loops
     else
       MCN_N=0

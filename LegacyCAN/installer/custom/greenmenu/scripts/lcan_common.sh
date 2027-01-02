@@ -10,9 +10,9 @@ LCAN_CRASH=/tsd/var/legacy_can_boot.count
 HMI_SH=/tsd/hmi/runHMI.sh
 HMI_BAK=/tsd/hmi/runHMI.sh.bak
 BUNDLES=/tsd/hmi/HMI/config/bundles.properties
-BUNDLE_ID=59
+LCAN_BUNDLE_ID=59
 LCAN_TMP=/dev/shmem
-HMI_VERSIONS="H29.319.93 H29.319.76"
+LCAN_HMI_VERSIONS="H29.319.93 H29.319.76"
 
 lcan_card() {
   for f in MANIFEST .; do
@@ -32,10 +32,10 @@ lcan_hmi_version() {
 
 lcan_check_version() {
   v=$(lcan_hmi_version)
-  for ok in $HMI_VERSIONS; do
+  for ok in $LCAN_HMI_VERSIONS; do
     [ "$v" = "$ok" ] && return 0
   done
-  echo "Aborted: HMI version '$v' is not supported (expected: $HMI_VERSIONS)."
+  echo "Aborted: HMI version '$v' is not supported (expected: $LCAN_HMI_VERSIONS)."
   return 1
 }
 
@@ -49,8 +49,8 @@ lcan_check_unit() {
     return 1
   fi
   # Ensure Bundle 59 is either unused or already ours.
-  if lcan_bundles_remove "$BUNDLES" | grep -q "^Bundle\..*\.$BUNDLE_ID *="; then
-    echo "Aborted: Bundle $BUNDLE_ID is already in use by another patch in $BUNDLES."
+  if lcan_bundles_remove "$BUNDLES" | grep -q "^Bundle\..*\.$LCAN_BUNDLE_ID *="; then
+    echo "Aborted: Bundle $LCAN_BUNDLE_ID is already in use by another patch in $BUNDLES."
     return 1
   fi
   if [ "$(grep -c '^Bundle\.Startup\.Lateload = ' "$BUNDLES")" != "1" ]; then
@@ -105,9 +105,9 @@ lcan_strip_block() {
 
 lcan_bundles_remove() {
   lcan_strip_block "${1:-$BUNDLES}" | sed \
-    -e 's/^\(Bundle\.Startup\.Lateload = \)'$BUNDLE_ID',/\1/' \
-    -e 's/^\(Bundle\.Startup\.Lateload = .*\),'$BUNDLE_ID',/\1,/' \
-    -e 's/^\(Bundle\.Startup\.Lateload = .*\),'$BUNDLE_ID'$/\1/'
+    -e 's/^\(Bundle\.Startup\.Lateload = \)'$LCAN_BUNDLE_ID',/\1/' \
+    -e 's/^\(Bundle\.Startup\.Lateload = .*\),'$LCAN_BUNDLE_ID',/\1,/' \
+    -e 's/^\(Bundle\.Startup\.Lateload = .*\),'$LCAN_BUNDLE_ID'$/\1/'
 }
 
 # Insert # >>> pq-legacy-can block right after the stock BOOTCLASSPATH line.
@@ -118,7 +118,7 @@ lcan_hmi_with_block() {
 # Prepend Bundle 59 at the START of Bundle.Startup.Lateload so trailing ,58 stays intact
 # for mst2-cluster-nav's own emergency unregister check.
 lcan_bundles_with_block() {
-  lcan_bundles_remove "${2:-$BUNDLES}" | sed 's/^\(Bundle\.Startup\.Lateload = \)/\1'$BUNDLE_ID',/' && cat "$1"
+  lcan_bundles_remove "${2:-$BUNDLES}" | sed 's/^\(Bundle\.Startup\.Lateload = \)/\1'$LCAN_BUNDLE_ID',/' && cat "$1"
 }
 
 # Atomic rewrite with byte-for-byte stripped-content verification.

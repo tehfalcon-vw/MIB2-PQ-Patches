@@ -1,8 +1,8 @@
 # PQ Patches
 
-**1.0.0-rc.8 · Experimental prerelease for Volkswagen MIB2 Standard PQ (Technisat/Preh)**
+**1.0.0-rc.9 · Experimental prerelease for Volkswagen MIB2 Standard PQ (Technisat/Preh)**
 
-[Combined installer](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.8/PQ-Patches-1.0.0-rc.8-Combined.zip) · [Emergency card](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.8/PQ-Patches-1.0.0-rc.8-Emergency.zip) · [Checksums](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.8/SHA256SUMS.txt) · [Uninstall and recovery](#uninstall-and-recovery)
+[Combined installer](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.9/PQ-Patches-1.0.0-rc.9-Combined.zip) · [Emergency card](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.9/PQ-Patches-1.0.0-rc.9-Emergency.zip) · [Checksums](https://github.com/tehfalcon-vw/MIB2-PQ-Patches/releases/download/v1.0.0-rc.9/SHA256SUMS.txt) · [Uninstall and recovery](#uninstall-and-recovery)
 
 **Toolbox prerequisite** — Install [MIB STD2 Toolbox](https://github.com/olli991/mib-std2-pq-zr-toolbox) on the radio first. Start with a FAT32 SD card already prepared with Toolbox, then add PQ Patches to that card. The installer card must have a `toolbox/` folder at its root. PQ Patches includes only a detection file in that folder.
 
@@ -23,21 +23,22 @@ One **Combined** ZIP contains all four choices. After Diagnostics, select **one*
 > [!WARNING]
 > Only use the camera option with a low rear camera powered in reverse and **no parking sensors or parking assistance**. It requests immediate closure of the native view when leaving reverse. From the first reverse selection it can mute **genuine ParkPilot failures** for the ignition cycle. A lost feed can leave a blank screen. The installer checks firmware, not vehicle equipment. It does not change coding or camera power.
 
-To switch options or upgrade from an earlier release, restore with the original matching SD card first. See [camera testing and limitations](Camera/REGIONAL.md).
+RC9+ supports safe in-place upgrades and option switching without uninstalling first; see [existing installations](#existing-installations) and [camera testing and limitations](Camera/REGIONAL.md).
 
 ## Features
 
-PQ Patches adds phone navigation and music information to the display between the gauges, new transitions on the radio touchscreen, optional aftermarket rear camera handling, and optional Mk5 Red MFD / legacy PQ CAN integration.
+PQ Patches adds phone navigation and music information to the display between the gauges, the native Vehicle menu with Sport Monitor & Offroad gauges, new transitions on the radio touchscreen, optional aftermarket rear camera handling, and optional Mk5 Red MFD / legacy PQ CAN integration.
 
 | Feature | What you’ll see |
 |---|---|
 | **CarPlay navigation** | Turn arrows, the street name and distance to the next turn on a compatible instrument cluster. An approach bar counts down as you near the turn. |
 | **Android Auto navigation** | Turn-by-turn arrows and distance to the next maneuver in the cluster’s Navigation view. The map stays on the radio touchscreen. |
 | **CarPlay and Android Auto music** | The cluster’s Audio view shows the track title, artist and album when the phone app provides them. |
+| **Vehicle menu, Sport Monitor & Offroad (standard)** | Adds the native **Vehicle** icon to both Carousel and Grid Home Screens and unlocks **Sport (Performance Monitor + Lap timer)**, **Offroad information**, and **Driving data** without VCDS coding or SWaP FEC. Includes passive live PQ35/46 Infotainment CAN telemetry for **Coolant Temp** (`0x35B`, °C/°F unit-aware, ≥ 50 °C / 120 °F), **Steering Angle** (`0x3C3`), and **Oil Temp** (`0x555` where supported). |
 | **CN dots** | Animated dots and screen transitions adapted from Chinese-market MIB2 units appear as you switch between supported radio screens. |
 | **Wireless Android Auto** | EU and CN use a modified [WirelessBridge](https://github.com/kkrvch/mib-std2-wirelessbridge/tree/8fd6e41cac36e3b1757bd70cc677c391169a5399) to connect through Bluetooth and the radio’s native Wi-Fi hotspot. CarPlay remains wired. |
 | **Aftermarket camera fix (optional)** | Immediately closes the native camera view when leaving reverse on US/EU P0478T units fitted with a reverse-powered aftermarket camera and no ParkPilot. |
-| **LegacyPQ — Mk5 Red MFD, dimmer & MFL (optional)** | Eliminates the external CAN bridge on Mk5 / legacy PQ cars with a Red MFD (DDP cluster). Adds screen brightness & dimmer wheel scaling, MFL Up/Down seek on both Audio and Nav pages, and simultaneous switchable Red MFD Audio & Nav pages (factory Radio/Media/Nav plus wired CarPlay & Android Auto track info and 2-line street/distance + turn arrows). RAM-only with zero flash writes. |
+| **LegacyPQ — Mk5 Red MFD, dimmer & MFL (optional)** | Eliminates the external CAN bridge on Mk5 / legacy PQ cars with a Red MFD (DDP cluster). Adds screen brightness & dimmer wheel scaling, MFL Up/Down seek on both Audio and Nav pages, and simultaneous switchable Red MFD Audio & Nav pages (factory Radio/Media/Nav plus wired CarPlay & Android Auto track info and 2-line street/distance + turn arrows). RAM-only M30 runtime hook (never modifies M30 flash). |
 
 ![MIB2 main menu with Images selected against the blue CN dots background](docs/images/cn-dots.png)
 
@@ -60,23 +61,22 @@ CN PLUS and RoA NAV are unsupported. The supplied firmware packages did not cont
 
 ## Existing installations
 
-There is no in-place upgrade. Do not copy a new PQ Patches menu over an earlier release or another patch before restoring — doing so can overwrite the recovery scripts you need.
-
-- **Upgrading from an earlier PQ Patches release or switching options** (for example, adding or removing the camera fix or LegacyPQ): insert the **original matching installer SD card**, run **Customization → PQ_Patches → Uninstall / Restore**, reboot (and complete the Bluetooth recovery boot on EU/CN wireless installs), then copy the new menu and install fresh.
+- **Upgrading from an earlier PQ Patches release (RC5+) or switching options** (for example, adding or removing the camera fix or LegacyPQ): RC9+ supports **safe in-place upgrades**. Copy the new menu to the unit, run **Diagnostics v3** to confirm `PASS … ready for In-Place Upgrade`, then select your desired **Install** option directly — your original factory backups on the radio are verified and preserved without needing to uninstall first.
+- **Full removal**: use **Customization → PQ_Patches → Uninstall / Restore** with your current matching installer SD card (even after an in-place upgrade, the original factory backups are restored cleanly).
 - **Third-party patches** (AAtoKombi, standalone WirelessBridge, Bluetooth cover art, custom skins): restore them to stock using their own uninstallers first.
 - If you already have a working installation and do not need the new features or options, you can keep it as-is.
 
 ## Prepare two cards
 
 1. **Installer** — Use a clean copy of your prepared FAT32 Toolbox SD, one per radio. Extract the **Combined** ZIP at the root. Merge matching folders, preserving the Toolbox files. On macOS avoid Replace. GitHub source archives and the legacy `SD/` tree are incomplete installers.
-2. **Check the layout** — `toolbox/`, `custom/`, `PQPlus/`, `PQDots/`, `PQCamera/`, `PQLegacyPQ/` and `PQRegions/` must be side by side. Check for `custom/greenmenu/mst2-cluster-nav.esd`. Keep all regions together. Do not copy another radio’s backups.
+2. **Check the layout** — `toolbox/`, `custom/`, `PQPlus/`, `PQDots/`, `PQCamera/`, `PQLegacyPQ/`, `PQVehicleSport/` and `PQRegions/` must be side by side. Check for `custom/greenmenu/mst2-cluster-nav.esd`. Keep all regions together. Do not copy another radio’s backups.
 3. **Emergency** — Extract only the **Emergency** ZIP onto a separate blank FAT32 card. Confirm both empty files are at the root, `mst2-cluster-nav-disable` and `pq0478-dots-restore`. Keep it out during normal use.
 4. Verify the two ZIPs against the release checksums. Keep the installer, its logs and its backups together for the lifetime of the patch.
 
 ## Install
 
 1. While parked with stable power, disconnect other Toolbox media. Insert the installer in SD1. In Green Engineering Menu open **MIB STD2 Toolbox → Customization → GreenMenu → Copy custom Green Engineering Menu screens and scripts to unit**. Wait for completion and reopen the menu.
-2. Open **Customization → PQ_Patches**. Confirm **PQ Patches rc.8**. Choose **Diagnostics v3**. Check the region, variant and full train. Proceed only if the expected profile shows `PASS … ready for Install` and the report ends with `END diagnose exit=0`. Confirm any previous Bluetooth or skin changes have been removed.
+2. Open **Customization → PQ_Patches**. Confirm **PQ Patches rc.9**. Choose **Diagnostics v3**. Check the region, variant and full train. Proceed only if the expected profile shows `PASS … ready for Install` and the report ends with `END diagnose exit=0`. Confirm any previous Bluetooth or skin changes have been removed.
 3. Choose one of the four **Install** options once. [Check eligibility first](#choose-an-install-option). Numbering starts at Step 1 for each install or restore run. The screen shows profile checks, backups, service registration, skin checks and activation. Keep power and SD connected throughout. A clean, verified installation requests one restart. Diagnostics and Uninstall never restart automatically.
 4. If the radio stays on, read the final lines and inspect `install.txt`. Do not force a restart, remove power or retry a write to clear a warning. If installation succeeds, test radio audio, factory navigation where available, both wired phone modes, navigation guidance, music and a second startup without the installer card.
 5. **EU and CN** — Enable the radio’s native Wi-Fi hotspot in access point only mode. Pair the phone via Bluetooth with USB disconnected. Check wireless Android Auto and then USB fallback. The installer adds a TCP 5288 rule for clients on the radio’s WLAN access point subnet. Use a private hotspot password. The scripts leave hotspot credentials alone.
@@ -101,14 +101,15 @@ The installer saves originals in `PQ-Patches-backup/` and, where applicable, `PQ
 | Report or screen | Next step |
 |---|---|
 | Closest profile or different files | The named components differ or are missing. Compare the full train and undo existing modifications with their original tools. A partial match never authorizes installation. |
-| SD and menu differ, missing asset or wrong manifest | Keep the backups. Verify the matching ZIP, folder layout (`PQLegacyPQ/` included) and copied menu version. |
+| SD and menu differ, missing asset or wrong manifest | Keep the backups. Verify the matching ZIP, folder layout (`PQLegacyPQ/` and `PQVehicleSport/` included) and copied menu version. |
 | Unexpected skin or configuration | Restore original `skin1` and configuration with the earlier patch’s matching backup. Never substitute files from another radio. |
 | Disabled, guard flag or missing dots | Preserve the history and use the matching Uninstall option if removal is safe. |
 | Busy, interrupted, missing backup or later edit | Stop. Keep the SD and power connected. Save the log and request help before rebooting or writing again. |
 | PASS but no guidance or wireless connection | Check NavSD capability, the phone app, pairing and hotspot mode. Diagnostics checks installed files and startup state. It cannot verify a live phone session. |
 | Camera option refused or reverse-view issue | The camera fix requires US or EU P0478T and is only for reverse-powered aftermarket cameras without ParkPilot. Restore and choose a non-camera option if you have ParkPilot or another region. |
 | LegacyPQ: Red MFD shows only "Apple CarPlay" or no CarPlay nav | Most wireless CarPlay adapters do not emit MIB2 BAP metadata. Test with a **wired USB** connection and confirm PQ Patches (Bundle 58) is enabled in Diagnostics. |
-| LegacyPQ: J5 M30 check failed or crash-guard disabled | LegacyPQ auto-disables after 2 failed boots and never writes flash. A J5 M30 check failure means the M30 firmware does not match a verified profile; stop and send `diagnose.txt` / `install.txt`. |
+| LegacyPQ: J5 M30 check failed or crash-guard disabled | LegacyPQ auto-disables after 3 failed boots within 5 minutes and never writes flash. A J5 M30 check failure means the M30 firmware does not match a verified profile; stop and send `diagnose.txt` / `install.txt`. |
+| Vehicle / Sport / Offroad: Coolant Temp shows `--.-` | The OEM VW coolant gauge range starts at **50 °C (120 °F)** — `--.-` is normal until the engine warms up. |
 
 ## What to send us
 
@@ -136,7 +137,7 @@ For Volkswagen Mk5 vehicles with a Red MFD (DDP cluster), **LegacyPQ** ([LegacyC
 - **Screen brightness & dimmer wheel** (`0x635` day + lights-on scaling)
 - **MFL Up/Down seek** (`0x5C1`) on both the MFD Audio page and MFD Nav page
 - **Simultaneous switchable Red MFD Audio & Nav** (`0x680`–`0x683`) supporting factory Radio/Media/Nav as well as PQ Patches wired CarPlay & Android Auto track info and 2-line street/distance + turn arrows
-- **Zero flash writes** (RAM-only M30 hook via J5 A8 daemon with automatic M30 profile detection + independent OSGi Bundle 59, fail-closed 2-boot crash-guard, Emergency SD disable)
+- **Zero M30 flash writes** (RAM-only M30 hook via J5 A8 daemon with automatic M30 profile detection + independent OSGi Bundle 59 registered in `runHMI.sh`/`bundles.properties`, fail-closed 3-boot/5-min crash-guard, Emergency SD disable)
 
 In the combined installer (**Customization → PQ_Patches**), choose **Install + LegacyPQ** (all 6 profiles; hardware-verified on US P0478T NAV, M30-verified on the other 5 profiles) or **Install + camera fix + LegacyPQ** (US or EU P0478T NAV and PLUS only). **Uninstall / Restore** automatically removes LegacyPQ before restoring PQ Patches. Build the combined ZIP with `python3 -B LegacyCAN/combine.py <Combined.zip> <Combined-LegacyPQ.zip>`.
 

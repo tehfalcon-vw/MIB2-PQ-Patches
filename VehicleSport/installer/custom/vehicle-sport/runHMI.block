@@ -1,0 +1,12 @@
+# >>> pq-vehicle-sport
+# Always keep mst2-pq-sport.jar on BOOTCLASSPATH while Bundle 57 is registered
+# in bundles.properties so disabling VehicleSport never breaks Lateload for
+# Bundles 58/59; PqSportActivator checks /tsd/var/pq_sport.enabled + SD disable.
+if [ -s /tsd/var/pq-sport/mst2-pq-sport.jar ]; then
+  BOOTCLASSPATH="/tsd/var/pq-sport/mst2-pq-sport.jar:$BOOTCLASSPATH"
+fi
+if [ -f /tsd/var/pq_sport_telem.enabled ] && [ ! -f /tsd/var/legacy_can.enabled ] &&
+   [ -x /tsd/var/pq-sport/pq_sport_telem_start.sh ]; then
+  /tsd/var/pq-sport/pq_sport_telem_start.sh >/dev/null 2>&1 &
+fi
+# <<< pq-vehicle-sport

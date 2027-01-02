@@ -13,6 +13,8 @@ constexpr uint32_t CODE_ADDR = 0x80596000u;
 constexpr uint32_t SHM_MAGIC = 0x4D494242u; // "MIBB"
 constexpr uint32_t RING_SIZE = 32u;
 constexpr uint32_t RING_MASK = RING_SIZE - 1u;
+constexpr uint32_t SNIFF_RING_SIZE = 64u;
+constexpr uint32_t SNIFF_RING_MASK = SNIFF_RING_SIZE - 1u;
 
 struct __attribute__((packed)) CanFrame {
   uint32_t id;
@@ -43,7 +45,22 @@ struct Shm {
   volatile uint32_t stat_ticks;
   CanFrame rx_ring[RING_SIZE];
   CanFrame tx_ring[RING_SIZE];
+  volatile uint32_t sniff_active;
+  volatile uint32_t sniff_head;
+  volatile uint32_t sniff_tail;
+  volatile uint32_t sniff_drops;
+  volatile uint32_t sniff_ready;
+  volatile uint32_t telem_coolant_raw;   // 0x35B byte 3 (raw * 0.75 - 48 C)
+  volatile uint32_t telem_coolant_valid; // 1 if 0x35B seen with error bit 0
+  volatile uint32_t telem_oil_raw;       // 0x555 byte 7 (raw - 60 C)
+  volatile uint32_t telem_oil_valid;     // 1 if 0x555 seen with error bit 0
+  volatile uint32_t telem_steer_raw;     // 0x3C3 bytes 0..1 (bit 15=sign, bits 0..14 * 0.04375 deg)
+  volatile uint32_t telem_steer_valid;   // 1 if 0x3C3 seen
+  volatile uint32_t telem_only;          // 1 = passive telemetry only (no DDP/dimmer/MFL)
+  uint8_t sniff_rejected[256];
+  CanFrame sniff_ring[SNIFF_RING_SIZE];
 };
+static_assert(sizeof(Shm) <= 4096u, "Shm must fit in single 4KB uncached AMMU page");
 
 struct PatchSite {
   uint32_t addr;

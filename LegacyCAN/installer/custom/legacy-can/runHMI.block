@@ -10,12 +10,16 @@ for lcan_sd in /media/mp00?; do
     break
   fi
 done
+# Always keep mst2-legacy-can.jar on BOOTCLASSPATH while Bundle 59 is registered
+# in bundles.properties so disabling LegacyPQ never causes ClassNotFoundException
+# on Lateload (which would block Bundle 58 ClusterNav/Camera from starting).
+# LegacyCanStandaloneActivator checks /tsd/var/legacy_can.enabled and becomes a no-op.
+if [ -s "$LCAN_DIR/mst2-legacy-can.jar" ]; then
+  BOOTCLASSPATH="$LCAN_DIR/mst2-legacy-can.jar:$BOOTCLASSPATH"
+fi
 if [ -z "$LCAN_OFF" ] && [ -e "$LCAN_FLAG" ] && [ -s "$LCAN_DIR/mst2-legacy-can.jar" ]; then
   if [ -x "$LCAN_DIR/legacy_can_start.sh" ]; then
     "$LCAN_DIR/legacy_can_start.sh" < /dev/null > /dev/null 2>&1 &
   fi
-  # Prepend to BOOTCLASSPATH directly instead of adding a second -Xbootclasspath/p:,
-  # because IBM J9 Foundation 1.1 only honors one -Xbootclasspath/p: (used by mst2-cluster-nav.jar).
-  BOOTCLASSPATH="$LCAN_DIR/mst2-legacy-can.jar:$BOOTCLASSPATH"
 fi
 # <<< pq-legacy-can

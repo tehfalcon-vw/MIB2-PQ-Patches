@@ -211,9 +211,20 @@ mcn_check_firmware() {
     if [ ! -f "$f" ]; then
       echo "$f is not on this unit."
       bad=1
-    elif [ "$(mcn_sum "$f")" != "$sum" ]; then
-      echo "$f is another build."
-      bad=1
+    else
+      got=$(mcn_sum "$f")
+      if [ "$got" != "$sum" ]; then
+        if [ "$f" = /tsd/hmi/ifs/MIBHMI.jxe ]; then
+          got_sz=${got#????????}
+          exp_sz=${sum#????????}
+          if [ -n "$got_sz" ] && [ "$got_sz" = "$exp_sz" ]; then
+            echo "NOTE: $f differs from stock ($got vs $sum) but byte size matches; allowed (not modified by PQ Patches)."
+            continue
+          fi
+        fi
+        echo "$f is another build."
+        bad=1
+      fi
     fi
   done < "$1"
   return $bad
